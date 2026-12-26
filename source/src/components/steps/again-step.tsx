@@ -6,7 +6,7 @@ import { WORDS, wordById, type Word } from "@/content/index";
 import { dueWords, knownWords } from "@/lib/due";
 import { focusStage } from "@/lib/focus-stage";
 import { countLine, markKept, useProgress, useRate } from "@/lib/progress";
-import { nameIt } from "@/lib/phrases";
+import { itIs, nameIt } from "@/lib/phrases";
 import { shuffle, tapOrPause, useGate, useScript } from "@/lib/script";
 import { speak, wait } from "@/lib/speech";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,7 @@ export function AgainStep() {
         let missed = 0;
         for (;;) {
           await wait(300, signal);
-          await tell(missed === 0 ? target.clue : `${target.clue} It's the ${target.word}.`);
+          await tell(missed === 0 ? target.clue : `${target.clue} ${itIs(target.word)}`);
           const id = await tapOrPause(taps, 14000, signal);
           if (id === target.id) break;
           missed += 1;

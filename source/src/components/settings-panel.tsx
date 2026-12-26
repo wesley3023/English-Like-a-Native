@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { ChevronDown, Volume2 } from "lucide-react";
+import { ChevronDown, MonitorDown, Volume2 } from "lucide-react";
+import { Backup } from "@/components/backup";
 import { MuteHint } from "@/components/mute-hint";
 import { AskFirst, Button, Panel, Switch } from "@/components/ui";
 import { StorageNote } from "@/components/words-panel";
+import { APPLE_TOUCH, installHere, ON_HOME_SCREEN, useDevice } from "@/lib/device";
 import { useProgress, useRate, type Speed } from "@/lib/progress";
 import { sayOnce } from "@/lib/say-once";
-import { useVoice } from "@/lib/speech";
+import { useVoice, voiceName } from "@/lib/speech";
 import { useUi } from "@/lib/ui-store";
 
 const SPEEDS: { id: Speed; name: string }[] = [
@@ -13,6 +15,28 @@ const SPEEDS: { id: Speed; name: string }[] = [
   { id: "normal", name: "一般" },
   { id: "native", name: "母語者速度" },
 ];
+
+/** How to keep the tool on the device. Nothing to say when it is there already. */
+function HomeScreen() {
+  const install = useDevice((s) => s.install);
+  if (ON_HOME_SCREEN || !(APPLE_TOUCH || install)) return null;
+  return (
+    <div className="flex flex-col gap-2 border-t pt-4">
+      <h3 className="text-sm font-medium">加到主畫面</h3>
+      {APPLE_TOUCH ? (
+        <div className="flex flex-col gap-2 text-sm leading-relaxed text-muted-foreground">
+          <p>在 Safari 按「分享」，選「加入主畫面」，就能像 App 一樣打開。</p>
+          <p>主畫面版的進度和瀏覽器分開。先按下面的「複製」，再到主畫面版的設定按「貼上」，就能接著學。</p>
+        </div>
+      ) : (
+        <Button variant="outline" className="min-h-11 self-start" onClick={() => void installHere()}>
+          <MonitorDown aria-hidden="true" />
+          安裝到這台裝置
+        </Button>
+      )}
+    </div>
+  );
+}
 
 export function SettingsPanel() {
   const panel = useUi((s) => s.panel);
@@ -22,6 +46,7 @@ export function SettingsPanel() {
   const clear = useProgress((s) => s.clear);
   const voices = useVoice((s) => s.voices);
   const rate = useRate(0.95);
+  const offline = useDevice((s) => s.offline);
   const [asking, setAsking] = useState(false);
 
   return (
@@ -45,7 +70,7 @@ export function SettingsPanel() {
               <option value="">自動選最自然的</option>
               {voices.map((v) => (
                 <option key={v.voiceURI} value={v.voiceURI}>
-                  {v.name}
+                  {voiceName(v)}
                 </option>
               ))}
             </select>
@@ -94,12 +119,20 @@ export function SettingsPanel() {
           />
         </div>
 
-        <div className="flex flex-col gap-2 border-t pt-4">
+        <HomeScreen />
+
+        <div className="flex flex-col gap-3 border-t pt-4">
           <StorageNote />
-          <Button variant="outline" className="min-h-11 self-start text-destructive" onClick={() => setAsking(true)}>
+          <Backup />
+          <Button variant="outline" className="mt-2 min-h-11 self-start text-destructive" onClick={() => setAsking(true)}>
             清除進度
           </Button>
         </div>
+
+        <p className="text-xs text-muted-foreground">
+          {`版本 ${__VERSION__}`}
+          {offline && "，沒有網路也能打開"}
+        </p>
       </div>
       <AskFirst
         open={asking}

@@ -1,4 +1,4 @@
-import { copyFileSync } from "node:fs";
+import { copyFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -31,7 +31,10 @@ const oneFile = (): Plugin => ({
   },
 });
 
+const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
+
 export default defineConfig({
+  define: { __VERSION__: JSON.stringify(version) },
   base: "./",
   plugins: [react(), tailwindcss(), oneFile()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },

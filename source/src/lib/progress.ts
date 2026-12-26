@@ -26,6 +26,8 @@ export interface Records {
   /** "kitchen:listen" -> when it was last finished. */
   steps: Record<string, number>;
   said: Record<string, number>;
+  /** How often each place was listened to from start to end. */
+  rounds: Record<string, number>;
   /** English sentences heard so far. */
   lines: number;
   scene: string;
@@ -39,6 +41,7 @@ const empty = (): Records => ({
   words: {},
   steps: {},
   said: {},
+  rounds: {},
   lines: 0,
   scene: "",
   voice: "",
@@ -51,8 +54,7 @@ const newWord = (): WordRecord => ({ heard: 0, got: 0, kept: 0, read: 0, box: 0,
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
 const count = (x: unknown): number => (typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : 0);
 
-function parse(raw: string): Records | null {
-  const data: unknown = JSON.parse(raw);
+function parse(data: unknown): Records | null {
   if (!isObject(data) || data.v !== 1 || !isObject(data.words) || !isObject(data.steps) || !isObject(data.said)) return null;
   const out = empty();
   for (const [id, w] of Object.entries(data.words)) {
@@ -61,6 +63,7 @@ function parse(raw: string): Records | null {
   }
   for (const [id, at] of Object.entries(data.steps)) out.steps[id] = count(at);
   for (const [id, n] of Object.entries(data.said)) out.said[id] = count(n);
+  if (isObject(data.rounds)) for (const [id, n] of Object.entries(data.rounds)) out.rounds[id] = count(n);
   out.lines = count(data.lines);
   if (typeof data.scene === "string") out.scene = data.scene;
   if (typeof data.voice === "string") out.voice = data.voice;
@@ -80,7 +83,7 @@ function load(): Loaded {
   }
   if (raw === null) return { kind: "ok", records: empty() };
   try {
-    const records = parse(raw);
+    const records = parse(JSON.parse(raw));
     return records ? { kind: "ok", records } : { kind: "unreadable" };
   } catch {
     return { kind: "unreadable" };
@@ -202,8 +205,65 @@ export const markStep = (scene: string, step: StepId) => {
   const now = Date.now();
   change((r) => {
     r.steps[`${scene}:${step}`] = now;
+    if (step === "listen") r.rounds[scene] = (r.rounds[scene] ?? 0) + 1;
   });
 };
+
+/** Every second time around, the same place is talked about in other words. */
+export const otherWords = (records: Records, scene: string): boolean =>
+  (records.rounds[scene] ?? (records.steps[`${scene}:listen`] ? 1 : 0)) % 2 === 1;
+
+// ---------------------------------------------------------------- taking the progress along
+
+const APP = "english-like-a-native";
+
+export const backupText = (): string =>
+  JSON.stringify({ app: APP, saved: new Date().toISOString(), records: useProgress.getState().records });
+
+/** Null when the text is something else. */
+export function readBackup(text: string): Records | null {
+  try {
+    const data: unknown = JSON.parse(text);
+    return isObject(data) && data.app === APP ? parse(data.records) : null;
+  } catch {
+    return null;
+  }
+}
+
+const highest = (mine: Record<string, number>, theirs: Record<string, number>) => {
+  for (const [id, n] of Object.entries(theirs)) mine[id] = Math.max(mine[id] ?? 0, n);
+};
+
+/** Nothing gets lost: for every word and every step the one that is further along stays. */
+export const addBackup = (from: Records) =>
+  change((r) => {
+    const fresh = !Object.keys(r.words).length && !Object.keys(r.steps).length;
+    for (const [id, theirs] of Object.entries(from.words)) {
+      const mine = r.words[id];
+      if (!mine) {
+        r.words[id] = { ...theirs };
+        continue;
+      }
+      const ahead = theirs.box > mine.box || (theirs.box === mine.box && theirs.due > mine.due) ? theirs : mine;
+      r.words[id] = {
+        heard: Math.max(mine.heard, theirs.heard),
+        got: Math.max(mine.got, theirs.got),
+        kept: Math.max(mine.kept, theirs.kept),
+        read: Math.max(mine.read, theirs.read),
+        box: ahead.box,
+        due: ahead.due,
+      };
+    }
+    highest(r.steps, from.steps);
+    highest(r.said, from.said);
+    highest(r.rounds, from.rounds);
+    r.lines = Math.max(r.lines, from.lines);
+    if (fresh) {
+      r.scene = from.scene;
+      r.speed = from.speed;
+      r.captions = from.captions;
+    }
+  });
 
 const SPEED: Record<Speed, number> = { slow: 0.8, normal: 1, native: 1.15 };
 

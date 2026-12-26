@@ -8,13 +8,12 @@ import { TurnButtons } from "@/components/your-turn";
 import { put } from "@/content/pic";
 import type { Pic, Reply, SceneData } from "@/content/types";
 import { focusStage } from "@/lib/focus-stage";
+import { PEOPLE_NAMES } from "@/lib/phrases";
 import { countLine, markStep, useRate } from "@/lib/progress";
 import { shuffle, useScript } from "@/lib/script";
 import { speak, wait, type Speaker } from "@/lib/speech";
 import { stepById } from "@/lib/steps";
 import { useTurn } from "@/lib/use-turn";
-
-const NAMES = { mia: "Mia", ben: "Ben", rosa: "Rosa" } as const;
 
 /** 4: back and forth. An odd answer gets a puzzled look, not a red mark. */
 export function TalkStep({ scene }: { scene: SceneData }) {
@@ -78,7 +77,7 @@ export function TalkStep({ scene }: { scene: SceneData }) {
 
   const pic = useMemo<Pic>(
     () => ({
-      alt: `${NAMES[talk.who]} 在${scene.name}`,
+      alt: `${PEOPLE_NAMES[talk.who]} 在${scene.name}`,
       bg: scene.id,
       crop: talk.crop,
       items: [put(talk.who, 200, 292, 200, pose), ...(talk.extras ?? [])],

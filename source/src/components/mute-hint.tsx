@@ -1,6 +1,4 @@
-const APPLE_TOUCH =
-  typeof navigator !== "undefined" &&
-  (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
+import { APPLE_TOUCH } from "@/lib/device";
 
 /** On an iPhone the silent switch also silences the reading voice, and a page cannot tell. */
 export const MuteHint = () =>

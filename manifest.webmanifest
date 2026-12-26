@@ -1,0 +1,30 @@
+{
+  "id": "/English-Like-a-Native/",
+  "name": "像母語者一樣學英語",
+  "short_name": "母語式英語",
+  "description": "照母語者學會英語的順序練習：先聽、再做、再說，自己發現規律，最後才認字。",
+  "lang": "zh-Hant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

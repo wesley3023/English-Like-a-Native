@@ -16,14 +16,16 @@ interface Look {
   legs: string;
   legsDark: string;
   shoe: string;
-  style: "long" | "short" | "bun";
+  style: "long" | "short" | "bun" | "neat";
   apron?: string;
+  coat?: boolean;
 }
 
-const LOOKS: Record<"mia" | "ben" | "rosa", Look> = {
+const LOOKS: Record<"mia" | "ben" | "rosa" | "lee", Look> = {
   mia: { skin: "#F4C6A2", skinDark: "#E3A982", hair: "#4B3026", hairDark: "#38221B", top: "#F0B73E", topDark: "#D59C28", legs: "#3A5C94", legsDark: "#2E4A79", shoe: "#C8503F", style: "long" },
   ben: { skin: "#CB9168", skinDark: "#B27850", hair: "#2B221E", hairDark: "#1D1613", top: "#4A8F78", topDark: "#3A7461", legs: "#46525F", legsDark: "#37414C", shoe: "#7A5236", style: "short" },
   rosa: { skin: "#E8B48D", skinDark: "#D1966C", hair: "#94512F", hairDark: "#753D22", top: "#B9546F", topDark: "#9B425A", legs: "#46525F", legsDark: "#37414C", shoe: "#30363C", style: "bun", apron: "#F8F2E6" },
+  lee: { skin: "#EFC29B", skinDark: "#D9A177", hair: "#8D9499", hairDark: "#6F767B", top: "#F7FAFB", topDark: "#D8E2E6", legs: "#3E566E", legsDark: "#304459", shoe: "#30363C", style: "neat", coat: true },
 };
 
 interface Pose {
@@ -77,6 +79,7 @@ const POSES: Record<string, Pose> = {
   run: { lean: 10, armBack: "M82 108 L52 132 L34 110", handBack: [30, 105], armFront: "M118 110 L148 140 L172 120", handFront: [177, 115], legBack: "M92 172 L74 214 L36 222", footBack: [28, 218, -70], legFront: "M108 172 L148 198 L142 242", footFront: [146, 250, 1], mood: "open" },
   sit: { dy: 40, armBack: "M76 108 Q58 142 84 160", handBack: [86, 162], armFront: "M124 108 Q142 142 120 160", handFront: [118, 162], legBack: "M90 174 L126 180 L128 212", footBack: [131, 220, 1], legFront: "M108 176 L148 184 L150 214", footFront: [153, 222, 1] },
   open: { ...legsStand, armBack: "M76 108 Q84 142 132 140", handBack: [138, 140], armFront: "M124 108 Q146 132 166 126", handFront: [172, 124], mood: "wow" },
+  umbrella: { ...legsStand, ...armsDown, armFront: "M124 108 Q154 130 142 100", handFront: [141, 94], hold: { at: [139, 18], w: 184 } },
   zib: { ...legsStand, armBack: "M76 108 Q40 106 44 72", handBack: [45, 64], armFront: "M124 108 Q170 122 154 156", handFront: [150, 162], legFront: "M112 172 L148 192 L112 214", footFront: [104, 218, -30], mood: "open", extra: swirl },
   rick: { ...legsStand, lean: -14, armBack: "M76 108 Q36 118 30 146", handBack: [28, 154], armFront: "M124 108 Q170 90 176 124", handFront: [177, 132], legFront: "M112 172 L156 188 L176 162", footFront: [184, 158, -50], mood: "open", extra: swirl },
 };
@@ -92,7 +95,7 @@ const shoe = ([x, y, dir]: [number, number, number], color: string) => {
   );
 };
 
-const face = (look: Look, mood: Mood) => {
+const face = (look: Look, mood: Mood, nose = true) => {
   const brow = mood === "sad" ? "M82 45 l11 -4 M118 45 l-11 -4" : mood === "wow" ? "M82 38 q6 -4 11 -1 M118 38 q-6 -4 -11 -1" : "M82 42 q6 -4 11 -1 M118 42 q-6 -4 -11 -1";
   return (
     <>
@@ -107,7 +110,7 @@ const face = (look: Look, mood: Mood) => {
       )}
       <C at={[79, 64]} r={6} f="#EE8E78" o={0.4} />
       <C at={[121, 64]} r={6} f="#EE8E78" o={0.4} />
-      <L d="M100 56 q3 5 -1 7" c={look.skinDark} w={2.6} />
+      {nose && <L d="M100 56 q3 5 -1 7" c={look.skinDark} w={2.6} />}
       {mood === "happy" && <L d="M90 70 Q100 79 110 70" c="#8A3B2E" w={3.2} />}
       {mood === "sleep" && <L d="M95 72 Q100 75 105 72" c="#8A3B2E" w={3} />}
       {mood === "sad" && <L d="M91 76 Q100 68 109 76" c="#8A3B2E" w={3.2} />}
@@ -134,6 +137,13 @@ const hairBack = (look: Look) =>
 
 const hairFront = (look: Look) => {
   if (look.style === "long") return <P d="M68 56 Q64 16 100 16 Q136 16 132 56 Q128 38 112 30 Q100 42 78 40 Q70 46 68 56 Z" f={look.hair} />;
+  if (look.style === "neat")
+    return (
+      <>
+        <P d="M68 54 Q62 14 102 14 Q140 14 132 54 Q128 38 122 32 Q104 24 86 34 Q74 38 68 54 Z" f={look.hair} />
+        <P d="M100 14 Q140 14 132 54 Q128 38 122 32 Q112 26 100 28 Z" f={look.hairDark} o={0.5} />
+      </>
+    );
   if (look.style === "bun") return <P d="M69 54 Q66 18 100 18 Q134 18 131 54 Q124 34 100 32 Q76 34 69 54 Z" f={look.hair} />;
   return (
     <>
@@ -150,8 +160,38 @@ const head = (look: Look, mood: Mood) => (
     <E at={[100, 54]} r={[30, 33]} f={look.skin} />
     {hairFront(look)}
     {face(look, mood)}
+    {look.style === "neat" && (
+      <>
+        <circle cx={88} cy={53} r={10} fill="none" stroke="#3E4A54" strokeWidth={2.6} />
+        <circle cx={112} cy={53} r={10} fill="none" stroke="#3E4A54" strokeWidth={2.6} />
+        <L d="M98 52 h4 M78 51 l-6 -1 M122 51 l6 -1" c="#3E4A54" w={2.4} />
+      </>
+    )}
   </>
 );
+
+/** Ben's head on its own, big. The nose and the ears are drawn as pieces of their own. */
+export const bigHead: Draw = (state) => {
+  const ben = LOOKS.ben;
+  const mood: Mood = state === "laugh" ? "open" : state === "sad" || state === "wow" ? state : "happy";
+  if (state === "whole")
+    return (
+      <g transform="translate(14 14) scale(0.845)">
+        <g transform="translate(-14 88)">{THINGS.ear("")}</g>
+        <g transform="translate(194 88) scale(-1 1)">{THINGS.ear("")}</g>
+        {bigHead("")}
+        <g transform="translate(68 76)">{THINGS.nose("")}</g>
+      </g>
+    );
+  return (
+    <g transform="translate(-143 -24) scale(2.33)">
+      <E at={[100, 54]} r={[32, 33]} f={ben.skin} />
+      {hairFront(ben)}
+      {face(ben, state === "sneeze" ? "wow" : mood, false)}
+      {state === "sneeze" && <L d="M124 84 l12 8 M116 90 l6 12 M128 74 l14 2" c="#8FCDE3" w={3} cls="art-ring" />}
+    </g>
+  );
+};
 
 const heldThing = (id: string, state: string, at: Pt, w: number) => {
   if (!(id in THINGS)) return null;
@@ -163,6 +203,7 @@ const heldThing = (id: string, state: string, at: Pt, w: number) => {
 
 const HOLD_WIDTH: Record<string, number> = {
   box: 116, cake: 84, flower: 40, apple: 38, bread: 52, cup: 44, book: 74, milk: 48, egg: 32, cookie: 32, hat: 72, kite: 62, basket: 92, bag: 66, fish: 78, ball: 52, money: 60, shoes: 82, shirt: 84, orange: 38, carrot: 74, phone: 38,
+  bear: 78, pillow: 92, blanket: 88, jacket: 96, pants: 66, socks: 72, backpack: 82, glasses: 62, umbrella: 184, map: 84, letter: 58, menu: 58, dish: 78, fork: 74, knife: 74, pizza: 96, slice: 42, salad: 70, bowl: 72, water: 34, coffee: 54, medicine: 38, bandage: 58, mouse: 56,
 };
 
 const lying = (look: Look) => (
@@ -194,8 +235,8 @@ const drawPerson =
     if (poseId === "sleep") return lying(look);
     const pose = POSES[poseId] ?? POSES.stand;
     const mood = pose.mood ?? "happy";
-    const heldId = poseId === "read" && !thing ? "book" : thing;
-    const heldState = heldId === "book" ? "open" : thingState;
+    const heldId = thing || (poseId === "read" ? "book" : poseId === "umbrella" ? "umbrella" : "");
+    const heldState = heldId === "book" || poseId === "umbrella" ? "open" : thingState;
     const held =
       heldId && pose.hold
         ? heldThing(heldId, heldState, pose.hold.at, HOLD_WIDTH[heldId] ?? pose.hold.w)
@@ -218,6 +259,17 @@ const drawPerson =
             <R b={[90, 76, 20, 26]} r={8} f={look.skinDark} />
             <P d="M68 112 Q68 94 88 92 Q100 100 112 92 Q132 94 132 112 L126 176 Q100 186 74 176 Z" f={look.top} />
             <P d="M116 93 Q132 96 132 112 L126 176 Q116 181 106 182 Q122 136 116 93 Z" f={look.topDark} />
+            {look.coat && (
+              <>
+                <P d="M69 112 Q69 94 88 92 L100 116 L112 92 Q131 94 131 112 L134 212 Q117 218 101 212 V120 H99 V212 Q83 218 66 212 Z" f="#FFFFFF" />
+                <P d="M118 93 Q131 97 131 112 L134 212 Q126 216 116 215 Q124 150 118 93 Z" f="#DDE6EA" />
+                <P d="M88 92 L100 116 L112 92 Q100 100 88 92 Z" f="#4589C2" />
+                <L d="M100 120 V210" c="#C5D2D8" w={2.5} />
+                <L d="M86 94 Q82 124 96 130 M114 94 Q118 122 108 132" c="#3E4A54" w={3.4} />
+                <C at={[108, 137]} r={5.5} f="#8C969E" />
+                <R b={[74, 150, 18, 4]} r={2} f="#C5D2D8" />
+              </>
+            )}
             {look.apron && (
               <>
                 <P d="M80 112 H120 L128 206 Q100 214 72 206 Z" f={look.apron} />
@@ -241,4 +293,5 @@ export const PEOPLE: Record<keyof typeof LOOKS, Draw> = {
   mia: drawPerson("mia"),
   ben: drawPerson("ben"),
   rosa: drawPerson("rosa"),
+  lee: drawPerson("lee"),
 };

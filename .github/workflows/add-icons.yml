@@ -1,291 +1,272 @@
-# 暫時用的：把主畫面圖示存成 PNG。完成後會刪除這個檔案。
-name: 加入圖示
+# 暫時用的檢查，做完就刪除。等新版本上線後，用 Safari 的引擎把八個地方走一遍，再用模擬的 iPhone 測聲音和離線。
+name: 檢查網站
 on:
   push:
     branches: [main]
     paths: [".github/workflows/add-icons.yml"]
 permissions:
   contents: write
+env:
+  SITE: https://wesley3023.github.io/English-Like-a-Native/
 jobs:
-  icons:
-    name: 加入圖示
+  walk:
+    name: Safari 的引擎
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - name: 存成圖片
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: 等新版本上線
         run: |
-          base64 -d > icon-180.png <<'EOF'
-          iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAMAAAAKE/YAAAABIFBMVEX////7+/319Pn47tzu7vD37Nr26tfz6+Pz6dvx5trt5OXq
-          4t746tD3473p4Obv4Mbo3Nvq3M7u3L/m2L7h2+nf1eLh08bd0MbbzdLby8HbysjTyNjczbXWxbzay7PXybHWxq/WxMnTxK321Zb2
-          yXPPweDLvd/Iudzqv3T0t0LIucD0tj/BsdvWsoe7qdfCp6W2qsi0odGync+umdGnmcKmks6kj9Kijr+gitGdh9CchdCdib6ag9CZ
-          g8aZgc+XgM2Wfs2Vf8eUgLCSe8mQeciPd8eRfLaJequMdMWJdLmHcMGFbsCHb62EbL+Ca76Bar2CbLZ+baCBab2Aabx6aah5Ya1y
-          Y5FxWadoWotuVqZbVmtPRmlAOFg5MVExKkgrJUDfiIBPAAAJWklEQVR42u3ce1fiRhQAcOThSYqWFGEPLdsVReEQWOS1UWgEFHFZ
-          VNCNiLig3/9bNCGTF2TCJJmEtCf3r0oG8svkzp3JwDYQ+g9GwEf7aB/to320j/bRPtpH+2gf7aNRYnd/z+6p9/Z33URHsoVCsVg4
-          2bcu3j8RPqGQjbiF3ufPJ8aJxb7aPZE+obDvDnpPNheLWWvorPIJhT1X0CdF1SktZci+6hOKJ26g94o2T6m97GJxzwW0ppuKhZR5
-          c6qg+Yh9F9BZzRmL03va3Pvp+6n2E7Luo19ms2sK/d3U7Wz2sm10YcbHtIJYbiOVqdDe/fTQ5vTX2TJuSZS3krdi66+uD0Tt2H8S
-          GbN7hBSh7kHjJ9dLnmZy+TqZSeqNfU0+S20nX12fXFQJcrJLNiTJd8L4XYTUz7MGoUzjRZem8eWCqSgvmFIS5tr4TdfSLUnJC6ai
-          iwum5Umz8tpUGl6zf4yu85/ZypDdy2atrhJxPAQQkroCb1ORbgfhlSeXCFBPoSWEmoJ+joS8gg6R98amyD1qiXHzGZGaGCYISI4J
-          FfISOnQEEoQ0So5UyFvo0DmowXrHQC0/99wWApjv9MYi6OgJ6Tl0iIZ2J7gJdMh76NA9pKspUDk8ucN0BMlqkNFH3twWE6eYycqc
-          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
+          mkdir -p /tmp/out && cp index.html /tmp/want.html
+          for i in $(seq 1 45); do
+            code=$(curl -sS -o /tmp/live.html -w '%{http_code}' "$SITE?c=$i$RANDOM" || true)
+            if [ "$code" = 200 ] && cmp -s /tmp/live.html /tmp/want.html; then echo "new version live after try $i" >> /tmp/out/site.txt; break; fi
+            sleep 10
+          done
+          echo "last code $code, same file: $(cmp -s /tmp/live.html /tmp/want.html && echo yes || echo no)" >> /tmp/out/site.txt
+      - name: 準備
+        run: |
+          mkdir -p /tmp/t && cd /tmp/t && npm init -y > /dev/null && npm install --no-audit --no-fund playwright esbuild > /dev/null
+          npx playwright install --with-deps webkit > /tmp/install.txt 2>&1 || tail -5 /tmp/install.txt >> /tmp/out/site.txt
+          echo 'export { SCENES } from "@/content/index";' > entry.ts
+          npx esbuild entry.ts --bundle --platform=node --format=cjs --alias:@="$GITHUB_WORKSPACE/source/src" --outfile=content.cjs --log-level=warning
+          cat > site.cjs <<'EOF'
+          // 用 Safari 的引擎打開真正的網站：版本、圖示、存在裝置上的那一份、沒有網路時能不能打開。
+          const pw = require(process.env.PW || "playwright"); const fs = require("fs"); const { execSync } = require("child_process");
+          const SITE = process.env.SITE, OUT = process.env.OUT || "/tmp/out"; const NEW = ["臥室", "街上", "餐廳", "診所"];
+          const say = (...a) => fs.appendFileSync(OUT + "/site.txt", a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ") + "\n");
+          const net = (on) => { if (!process.env.NO_CUT) execSync(`sudo iptables -${on ? "D" : "I"} OUTPUT -d 185.199.108.0/22 -j REJECT`); };
+          (async () => {
+            const b = await pw[process.env.ENGINE || "webkit"].launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); say("engine", b.version());
+            for (const [way, name] of [["up", "iPhone 15 Pro"], ["side", "iPhone 15 Pro landscape"]]) {
+              const { defaultBrowserType, ...phone } = pw.devices[name]; const c = await b.newContext({ ...phone, locale: "zh-TW" }); const p = await c.newPage(); p.setDefaultTimeout(20000);
+              const errors = []; p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200)); });
+              const btn = (n) => p.getByRole("button", { name: n }); const pic = async (n) => fs.writeFileSync(`${OUT}/site-${way}-${n}.b64`, (await p.screenshot({ type: "jpeg", quality: 60, scale: "css" })).toString("base64"));
+              try {
+                const t = Date.now(); const r = await p.goto(SITE); await p.waitForSelector("h1"); const v = p.viewportSize(); const box = await btn("開始聽").boundingBox();
+                say(`\n${way}`, v, "status", r.status(), "in", Date.now() - t, "ms |", await p.title(), "|", await p.locator("h1").innerText(), "| start button", Math.round(box.y), "to", Math.round(box.y + box.height), "in view", box.y + box.height <= v.height);
+                say("  head:", await p.evaluate(() => [...document.querySelectorAll("link[rel],meta[name]")].map((l) => (l.rel || l.name) + "=" + (l.getAttribute("href") || l.content).slice(0, 34))));
+                await btn("開始聽").tap(); await p.waitForTimeout(7000); say("  after the tap:", await btn(/暫停|繼續聽|再聽一遍/).first().innerText(), "| voices", await p.evaluate(() => ("speechSynthesis" in window ? speechSynthesis.getVoices().length : "none")), "| text instead of sound", await p.getByRole("alert").count());
+                for (const place of NEW) { await p.getByRole("navigation", { name: "地方" }).getByRole("button", { name: /換地方/ }).tap(); if (place === NEW[0]) { await p.waitForTimeout(400); await pic("places"); } await p.getByRole("dialog").getByRole("button", { name: new RegExp("^" + place) }).tap(); await p.waitForTimeout(350); say("  went to", await p.locator("h1").innerText()); }
+                say("  files:", await p.evaluate(async () => Promise.all(["manifest.webmanifest", "sw.js", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"].map(async (f) => { const r = await fetch(f, { cache: "no-store" }); return `${f} ${r.status} ${r.headers.get("content-type")} ${(await r.arrayBuffer()).byteLength}`; }))));
+                say("  kept on the device:", await p.evaluate(async () => { if (!navigator.serviceWorker) return "not in this engine"; const ready = await Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((k) => setTimeout(() => k(false), 15000))]); return [ready, (await (await caches.open("english-like-a-native")).keys()).map((x) => new URL(x.url).pathname.split("/").pop() || "page")]; }));
+                await btn("設定").tap(); await p.waitForTimeout(500); say("  settings:", await p.getByText(/^版本/).innerText(), "| voices listed", await p.locator("#voice option").allInnerTexts()); await p.getByText(/^版本/).scrollIntoViewIfNeeded(); await p.waitForTimeout(200); await pic("settings"); await btn("關閉").tap();
+                try { net(false); say("  net really cut:", await p.evaluate(() => fetch("README.md?x=" + Date.now()).then((r) => "NO, " + r.status, () => "yes"))); await p.reload(); await p.waitForSelector("h1"); say("  without the net:", await p.title(), "|", await p.locator("h1").innerText()); await pic("offline"); } catch (e) { say("  without the net: FAILED", e.message.split("\n")[0]); } finally { net(true); }
+                say("  saved:", await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("english-like-a-native:records") || "{}")).length > 0), "| errors", [...new Set(errors)]);
+              } catch (e) { say("  FAILED", e.message.split("\n").slice(0, 3).join(" | ")); await pic("failed"); }
+              await c.close();
+            }
+            await b.close();
+          })().catch((e) => { say("FAILED", e.message.split("\n").slice(0, 4).join(" | ")); process.exit(1); });
           EOF
-          base64 -d > icon-192.png <<'EOF'
-          iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAMAAABlApw1AAABIFBMVEX////9/f739frw7vb47tz47tr37dr47Nn27Nvx6+nz6Nrw
-          5dvq5en46tD458j059H35L7r4Nzv4Mbq3dbs3cPo2svh2uvd1ODv2rPl173q1K7i07vh0rnfz8vWzNnUyOPWyNDtzZLczbTXyLHU
-          xa3UxMrTxK3QwNTKv97Judf1v1n0uUbNvb70tj/Csty7qtm/rMnKr5aypcSxnsqumtClmMOpldWok8OkjtOgj7qgitGchdCeirWa
-          ibKag9CNg5qZgs+Ygc+Xf82UfcuZgK6ResiOdseOeMKPfK+LdMSJcsOHb8GFbr+DbL6Da76EbbqIcKiBa7mBab2AabyBabl3bZB9
-          Z6p5YatwX5ttWJ5uVqZWS3NEPF8yLEkrJUErJUB0r2cQAAAKXklEQVR42u2d+VfazBrHQSzmAPYqUJDra1wQFUSgyJsi1IggIJtb
-          ZCmg/v//xU3IDpkwSWYCPTfPDz2nMEm+nzzbzBDQtfmXm8sBcAAcAAfAAXAAHAAHwAFwABwAB8ABcABsBvh2nEpdplLHW9auv2X1
-          NGYBvqeueEvtWNG/I53mu60A344vryQzf/e2juWzXB7bCbCVulJcetsswLbiNlyltmwEUNw57tJmAVKq0xzbB/DtUnXlK5Mu2Faf
-          5XLLNoDv6itf3R6ZOcvR7dxpvtsGsDd35bvxi2GEo5fx3dxp9mwD2FkAGI9vQkbOEPrNHjIPsLOyHBixasZDA044GnJHjOZy4Jt9
-          VUhdPi7HvOVgD88JB1wiKGbmAPYWImhmN3BH34jj76yngNmphLIRpMaSPRLLDyUe5fEpy23ALICiFae2Q9ItHf9efuhvafBNaDtl
-          tRGbn43u8QF8+V+hJsJGkQT7cjBzpXCaPbM6zK8HtnaOU8d7wn0jpPua1z8qL/lKiLatPfY0O+Yn5agWNF7pzib0hiXEUb+8a7ci
-          E+/t0K/Tv4ZwflrNkvJfQdwteMgDcv0oAaT6mF7WwB68awmw6RcCZOjTft83XB5kq92VSOhHiJglR5vrCiAVec1bHBIL0BrvC/kG
-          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
-          AAAASUVORK5CYII=
+          cat > walk.cjs <<'EOF'
+          // 在 Safari 的引擎裡，像手指一樣把一個地方的七個步驟走完。用法：node walk.cjs clinic side
+          const pw = require(process.env.PW || "playwright"); const fs = require("fs"); const { SCENES } = require("./content.cjs");
+          const [id, way] = process.argv.slice(2); const OUT = process.env.OUT || "/tmp/out"; const s = SCENES.find((x) => x.id === id); const words = s.things.filter((t) => t.word);
+          const say = (...a) => fs.appendFileSync(`${OUT}/walk-${id}-${way}.txt`, a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ") + "\n");
+          // 代替聲音：每句話很快就說完，才能把所有句子走完。
+          const stub = () => {
+            const said = (window.__said = []); let cur = null, timer = 0;
+            const voices = ["Samantha", "Aaron", "Nicky"].map((name) => ({ name, voiceURI: name, lang: "en-US", localService: true, default: false }));
+            window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; this.rate = 1; this.pitch = 1; } };
+            const synth = {
+              speaking: false, pending: false, getVoices: () => voices, addEventListener() {},
+              speak(u) { cur = u; this.speaking = true; said.push(u.text); setTimeout(() => u.onstart && u.onstart({}), 1); timer = setTimeout(() => { this.speaking = false; if (cur === u) { cur = null; u.onend && u.onend({}); } }, 25); },
+              cancel() { clearTimeout(timer); const u = cur; cur = null; this.speaking = false; if (u) setTimeout(() => u.onerror && u.onerror({ error: "canceled" }), 0); },
+            };
+            Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+          };
+          (async () => {
+            const t0 = Date.now(); say(`${id} ${way}: started`);
+            const { defaultBrowserType, ...phone } = pw.devices[way === "side" ? "iPhone 15 Pro landscape" : "iPhone 15 Pro"];
+            const b = await pw[process.env.ENGINE || "webkit"].launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+            const c = await b.newContext({ ...phone, locale: "zh-TW", serviceWorkers: "block" }); const p = await c.newPage(); p.setDefaultTimeout(30000);
+            const errors = [], bad = [], done = [];
+            p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200)); });
+            await p.addInitScript(stub); await p.goto(process.env.SITE + "?walk=" + t0); await p.waitForSelector("h1");
+            const btn = (name) => p.getByRole("button", { name }); const head = (name) => p.getByRole("heading", { name });
+            const last = () => p.evaluate(() => [window.__said.length, window.__said.at(-1) || ""]);
+            const pic = async (n) => fs.writeFileSync(`${OUT}/walk-${id}-${way}-${n}.b64`, (await p.screenshot({ type: "jpeg", quality: 60, scale: "css" })).toString("base64"));
+            const fits = async (n) => {
+              const [over, out] = await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll("main button:not(.scene-thing)")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map((e) => e.textContent.trim().slice(0, 12))]);
+              if (over > 0 || out.length) bad.push(`${n} is too wide ${over} ${out}`);
+            };
+            const free = (re) => p.waitForFunction((q) => [...document.querySelectorAll("button")].some((x) => new RegExp(q).test(x.textContent) && x.getAttribute("aria-disabled") !== "true"), re, { timeout: 60000 });
+            const freeOr = (re, title) => p.waitForFunction(([q, t]) => [...document.querySelectorAll("button")].some((x) => new RegExp(q).test(x.textContent) && x.getAttribute("aria-disabled") !== "true") || [...document.querySelectorAll("h2")].some((x) => x.textContent.includes(t)), [re, title], { timeout: 60000 });
+            const tapThing = async (t) => {
+              const at = await p.evaluate((t) => {
+                const el = document.querySelector(`[data-thing="${t}"]`); if (!el) return null;
+                const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, hits = [];
+                for (let i = 0; i <= 20; i += 1) for (let j = 0; j <= 20; j += 1) { const x = r.left + (r.width * i) / 20, y = r.top + (r.height * j) / 20; if (document.elementFromPoint(x, y)?.closest("[data-thing]") === el) hits.push([x, y, Math.hypot(x - cx, y - cy)]); }
+                return hits.sort((a, c) => a[2] - c[2])[0];
+              }, t);
+              if (!at) { bad.push(`cannot tap ${t}`); return; }
+              await p.touchscreen.tap(at[0], at[1]);
+            };
+            await p.getByRole("navigation", { name: "地方" }).getByRole("button", { name: /換地方/ }).tap();
+            await p.getByRole("dialog").getByRole("button", { name: new RegExp("^" + s.name) }).tap(); await p.waitForTimeout(400);
+            if (!(await p.locator("h1").innerText()).startsWith(s.name)) throw new Error("not there"); await pic("home");
+            const step = async (name, start, run) => {
+              try { await p.getByRole("navigation", { name: /七個步驟/ }).getByRole("button", { name: new RegExp("^" + name) }).tap(); await btn(start).tap(); await fits(name); await run(); await fits(name + " end"); done.push(name); }
+              catch (e) { bad.push(`${name}: ${e.message.split("\n").slice(0, 3).join(" | ")}`); await pic("stuck-" + name); }
+            };
+            await step("聽", "開始聽", async () => { await head("聽完了").waitFor({ timeout: 90000 }); });
+            await step("做", "開始做", async () => {
+              let key = ""; const end = Date.now() + 120000;
+              while (Date.now() < end && !(await head("都做到了").count())) {
+                const [n, text] = await last(); if (n + text === key) { await p.waitForTimeout(20); continue; } key = n + text;
+                const act = s.acts.find((a) => a.ask === text); const m = /^(?:Where (?:is|are)|Can you find|Show me|I'm looking for|Touch|Which ones? (?:is|are)) (?:the|Ben's) (\w+)/.exec(text);
+                if (act) for (const t of act.taps) { await p.waitForTimeout(380); await tapThing(t); }
+                else if (m) { await p.waitForTimeout(60); await tapThing(words.find((w) => w.word === m[1]).id); }
+              }
+              await head("都做到了").waitFor({ timeout: 5000 });
+            });
+            await step("說", "開始說", async () => { for (let i = 0; i < 16; i += 1) { await free("我說了"); await btn("我說了").tap(); await p.waitForTimeout(60); } await head("說完了").waitFor(); });
+            await step("規律", "開始找規律", async () => {
+              const good = s.patterns.flatMap((x) => x.tests).map((x) => x.options[0]);
+              for (let i = 0; i < 12; i += 1) { await freeOr("第 1 句$", "找到兩個規律"); if (await head("找到兩個規律了").count()) break; const two = await p.evaluate(() => window.__said.slice(-2)); await p.getByRole("button", { name: `第 ${two.findIndex((x) => good.includes(x)) + 1} 句`, exact: true }).tap(); await p.waitForTimeout(250); }
+              await head("找到兩個規律了").waitFor();
+            });
+            await step("聊天", "開始聊天", async () => {
+              const all = Object.values(s.talk.turns).flatMap((x) => x.replies);
+              for (let i = 0; i < 14; i += 1) {
+                await freeOr("說回答", "聊完了"); if (await head("聊完了").count()) break;
+                const n = await btn(/^說回答/).count(); let pick = 0;
+                for (let k = 1; k <= n; k += 1) { await btn(`聽回答 ${k}`).tap(); await p.waitForTimeout(160); const [, t] = await last(); if (!pick && !all.some((x) => x.text === t && x.react)) pick = k; }
+                await btn(`說回答 ${pick || 1}`).tap(); await p.waitForTimeout(700);
+              }
+              await head("聊完了").waitFor();
+            });
+            await step("故事", "開始聽故事", async () => {
+              for (const q of s.story.questions) { await p.waitForFunction((t) => window.__said.at(-1) === t, q.text, { timeout: 90000 }); await p.waitForTimeout(150); await p.getByRole("img", { name: q.pics[0].alt, exact: true }).tap(); }
+              await btn("再聽一次，看著字").tap(); await p.getByText("第 1 件發生的事").waitFor({ timeout: 90000 });
+              for (const g of s.story.pages) { await p.getByRole("img", { name: g.pic.alt, exact: true }).tap(); await p.waitForTimeout(100); }
+              for (let i = 0; i < 5; i += 1) await btn("說好了，下一張").tap(); await btn("說完了").tap(); await head("故事說完了").waitFor();
+            });
+            await step("認字", "開始認字", async () => {
+              for (let i = 0; i < 5; i += 1) { await free("下一個"); await btn("下一個").tap(); await p.waitForTimeout(60); }
+              let seen = "";
+              for (let i = 0; i < 200 && !(await p.getByText("自己讀，選對的圖").count()); i += 1) { const [n, t] = await last(); const m = /^(?:Which one says|Look for) (\w+)/.exec(t); if (m && n + t !== seen) { seen = n + t; await p.waitForTimeout(60); await p.getByRole("button", { name: m[1], exact: true }).tap(); } await p.waitForTimeout(150); }
+              for (const q of s.checks) { await p.getByText(q.text, { exact: true }).waitFor(); await p.waitForTimeout(100); await p.getByRole("img", { name: q.pics[0].alt, exact: true }).tap(); await p.waitForTimeout(700); }
+              await head("認完了").waitFor();
+            });
+            say(`${s.name} ${way}: ${done.length}/7 steps, ${Math.round((Date.now() - t0) / 1000)} s | problems: ${bad.length ? bad.join(" ; ") : "none"} | errors: ${errors.length ? [...new Set(errors)].join(" ; ") : "none"}`);
+            await b.close();
+          })().catch((e) => { say("FAILED", e.message.split("\n").slice(0, 4).join(" | ")); process.exit(1); });
           EOF
-          base64 -d > icon-512.png <<'EOF'
-          iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAADDpiTIAAABIFBMVEX////9/f76+fz18/n47tz27Nvv6/H369bv6OPs4uPx5dfp
-          4Ojv4Mb4473s3s3t3sTq28jq2sHl3OLh19vd0uHh0s3XzuTYydPRx+Hy27Dm2L7q1rHr06ni07vh0rnez7bwy4XYybHUxa3QxNzT
-          xK3TxKzOv9bJudb1vlf0uETLvcD0tj/CstrMsaW6rdC5p8u0ote0or+vm9SymrmlnreolcumkdGfj76hi9Kgi8mchtCah7aag9Cg
-          g62Zgc+Xf86VfsyTfMuXfbiResmPd8eOd8WLebCLc8OJcsOIcMGGbsCEbb+EbL2GcKyCar2Ba7WBab2Aabx5bZd9ZaxzYptyWqds
-          WJtuVqduVqZlVotYTnNGPWE4MFAvKEUrJUErJUC2IXh/AAAbVklEQVR42u2de1cay9KHUcGsA+ytW8QxWUk0JgGDBJAoQUK4BAhX
-          0QmSiGj8/t/iAJoAMjPMpbv6MvX74z3vOidSs6aerq6qvozHi3K1PPgKEAAUAoBCAFAIAAoBQCEAKAQAhQCgEAAUAoBCAFAIAAoB
-          QCEAKAQAhQCgEAAUAoBCAFAIAAoBQCEAKAQAhQCgEAAUAoBCAFAIAAoBQCEAKAQAhQCgEAAUAoBCAFAIAAoBQCEAKAQAhQCgEAAU
-          AoBCAFAIAAoBQCEAKAQAhQCgEAAUAoBCAFCuB+DZ8/39w8Ojw8P9/efPRHuxojw8twA82z88mtXhvkAMCPTwnALge/nh6Kk+vPSJ
-          4X6hHp5PAJ4fHmnp8LkI/hfr4bkEQGMEPY4jAQgQ7OF5BGD/SF/7vPtftIfnD4BnRq9w9BK5TgTEe3j+AHh5ZKyXXMd/4R6eOwD+
-          +bDkHX74h1//C/jwvAHw7PBomQ65ralFfHjeANg/Wi5uE0ERH54zAJ59MPEOP3AaAoR8eI94Y4jbECDkw3vEG0O8hgAxH54vAJ4f
-          mROXPTUxH54vAPZNvkMu5wAxH54rAEwG0VEYVfjzv2L64Z8hAHp9lCOz+nEe46qr6oud/zD98P8gAA5n0REA19e9JDcI+JO962vz
-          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
-          RK5CYII=
+      - name: 打開真正的網站
+        run: cd /tmp/t && timeout 600 node site.cjs
+      - name: 八個地方全部走一遍
+        if: always()
+        run: |
+          cd /tmp/t
+          for id in kitchen living bedroom park street store restaurant clinic; do for way in side up; do echo "$id $way"; done; done | xargs -P 4 -L 1 timeout 540 node walk.cjs || true
+          cat /tmp/out/walk-*.txt > /tmp/walk.txt; rm /tmp/out/walk-*.txt; mv /tmp/walk.txt /tmp/out/walk.txt
+      - name: 寫出結果
+        if: always()
+        run: |
+          git config user.name check && git config user.email check@users.noreply.github.com
+          git switch -q --orphan site-check-walk && cp /tmp/out/* . && date -u > done.txt && git add -A && git commit -qm "檢查結果" && git push -qf origin site-check-walk
+  phone:
+    name: 模擬的 iPhone
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+      - name: 等新版本上線
+        run: |
+          mkdir -p /tmp/out && cp index.html /tmp/want.html
+          for i in $(seq 1 45); do
+            code=$(curl -sS -o /tmp/live.html -w '%{http_code}' "$SITE?c=$i$RANDOM" || true)
+            if [ "$code" = 200 ] && cmp -s /tmp/live.html /tmp/want.html; then echo "new version live after try $i" >> /tmp/out/phone.txt; break; fi
+            sleep 10
+          done
+          echo "last code $code, same file: $(cmp -s /tmp/live.html /tmp/want.html && echo yes || echo no)" >> /tmp/out/phone.txt
+      - name: 用 iPhone 的 Safari 測試
+        env:
+          WORDS: '{"fridge":"fridge","milk":"milk","egg":"egg","table":"table","bread":"bread","cup":"cup","bowl":"bowl","spoon":"spoon","apple":"apple","cat":"cat"}'
+        run: |
+          cat > /tmp/phone.mjs <<'EOF'
+          // 在模擬的 iPhone 上，用真正的 iPhone Safari 測試：聲音、點按、換地方、橫放、沒有網路。
+          import { execFileSync, spawn } from "node:child_process";
+          import fs from "node:fs";
+          const SITE = process.env.SITE, OUT = process.env.OUT || "/tmp/out", QUICK = Number(process.env.QUICK || 1);
+          const say = (...a) => { const t = a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" "); console.log(t); fs.appendFileSync(OUT + "/phone.txt", t + "\n"); };
+          const run = (cmd, args, ms = 60000) => execFileSync(cmd, args, { encoding: "utf8", timeout: ms, stdio: ["ignore", "pipe", "pipe"] });
+          const sim = (...a) => run("xcrun", ["simctl", ...a], 600000);
+          const nap = (ms) => new Promise((k) => setTimeout(k, ms * QUICK));
+          const part = async (name, work) => { try { await work(); } catch (e) { say(`${name}: FAILED`, String(e.message).split("\n").slice(0, 3).join(" | ")); } };
+
+          const all = JSON.parse(sim("list", "devices", "available", "--json")).devices;
+          const [system, phones] = Object.entries(all).filter(([k, v]) => k.includes("iOS") && v.some((d) => d.name.startsWith("iPhone"))).sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true })).at(-1);
+          const phone = phones.find((d) => /^iPhone \d+$/.test(d.name)) ?? phones.find((d) => d.name.startsWith("iPhone")); const id = phone.udid;
+          say("phone:", phone.name, system.split(".").at(-1));
+          sim("boot", id); sim("bootstatus", id, "-b");
+          await part("Chinese", async () => { sim("spawn", id, "defaults", "write", "-g", "AppleLanguages", "-array", "zh-Hant-TW", "en-US"); sim("spawn", id, "defaults", "write", "-g", "AppleLocale", "-string", "zh_TW"); sim("shutdown", id); sim("boot", id); sim("bootstatus", id, "-b"); });
+          await part("window", async () => { run("open", ["-a", "Simulator", "--args", "-CurrentDeviceUDID", id]); await nap(8000); });
+          const shot = (name) => part("picture " + name, async () => { const f = `/tmp/${name}`; sim("io", id, "screenshot", f + ".png"); run("sips", ["-Z", "1000", "-s", "format", "jpeg", "-s", "formatOptions", "55", f + ".png", "--out", f + ".jpg"]); fs.writeFileSync(`${OUT}/phone-${name}.b64`, fs.readFileSync(f + ".jpg").toString("base64")); });
+
+          // ---- 由程式操作的 Safari
+          const wd = async (method, path, body) => { const r = await fetch("http://127.0.0.1:5555" + path, { method, headers: { "content-type": "application/json" }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(240000) }); const { value } = await r.json(); if (value?.error) throw new Error(`${value.error}: ${value.message}`); return value; };
+          spawn("safaridriver", ["-p", "5555"], { stdio: "ignore" }).on("error", (e) => say("driver:", e.message));
+          let session;
+          for (let i = 1; i <= 6 && !session; i += 1) { await nap(5000); try { const v = await wd("POST", "/session", { capabilities: { alwaysMatch: { browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": id } } }); session = v.sessionId; say("Safari", v.capabilities.browserVersion, "iOS", v.capabilities["safari:platformVersion"]); } catch (e) { say(`  start ${i}:`, e.message.slice(0, 200)); } }
+          if (session) {
+            const S = `/session/${session}`; const js = (script, ...args) => wd("POST", S + "/execute/sync", { script, args });
+            const until = async (script, ms = 30000) => { const end = Date.now() + ms; for (;;) { const v = await js(script); if (v) return v; if (Date.now() > end) throw new Error("waited too long for " + script.slice(0, 80)); await new Promise((k) => setTimeout(k, 150)); } };
+            const tap = async (xpath) => { const el = Object.values(await wd("POST", S + "/element", { using: "xpath", value: xpath }))[0]; await wd("POST", `${S}/element/${el}/click`, {}); };
+            const button = (t) => `//button[contains(normalize-space(.), "${t}") or contains(@aria-label, "${t}")]`; const step = (t) => `//nav[contains(@aria-label, "七個步驟")]//button[starts-with(normalize-space(.), "${t}")]`;
+            const finger = (x, y) => wd("POST", S + "/actions", { actions: [{ type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions: [{ type: "pointerMove", duration: 0, x: Math.round(x), y: Math.round(y), origin: "viewport" }, { type: "pointerDown", button: 0 }, { type: "pause", duration: 60 }, { type: "pointerUp", button: 0 }] }] });
+            const alerts = () => js("return [...document.querySelectorAll('[role=alert]')].map((e) => e.innerText)");
+            await part("open", async () => { await wd("POST", S + "/url", { url: SITE }); await until("return !!document.querySelector('h1')"); say("open:", await js("return [innerWidth, innerHeight, document.querySelector('h1').innerText, navigator.language, navigator.userAgent]")); await shot("1-open"); });
+            await part("voices", async () => { const v = await until("const v = speechSynthesis.getVoices().map((v) => [v.name, v.voiceURI, v.lang, v.localService]); return v.length ? v : null", 15000); const en = v.filter((x) => /^en/i.test(x[2])); say("voices:", v.length, "| English:", en.length); for (const x of en) say("  ", x.join(" | ")); });
+            await part("listen", async () => {
+              await js(`window.__log = []; const t0 = performance.now(); const note = (k, x) => __log.push([Math.round(performance.now() - t0), k, x]); const go = speechSynthesis.speak.bind(speechSynthesis), stop = speechSynthesis.cancel.bind(speechSynthesis);
+                speechSynthesis.speak = (u) => { window.__last = u.text || window.__last; note("speak", (u.text || "(empty)").slice(0, 46) + " / " + (u.voice ? u.voice.name : "-") + " / " + u.rate.toFixed(2) + " / " + u.pitch.toFixed(2)); for (const k of ["start", "end", "error"]) u.addEventListener(k, (e) => note(k, e.error || (u.text || "(empty)").slice(0, 24))); let first = true; u.addEventListener("boundary", (e) => { if (first) { first = false; note("boundary", (e.name || "?") + " " + e.charIndex); } }); go(u); };
+                speechSynthesis.cancel = () => { note("cancel", ""); stop(); };`);
+              await tap(button("開始聽")); await nap(5000); await shot("2-listen"); await nap(20000); const log = await js("return __log"); const n = (k) => log.filter((x) => x[1] === k).length;
+              say("listen: spoken", n("speak"), "started", n("start"), "ended", n("end"), "errors", n("error"), "word by word", n("boundary"), "| text instead of sound:", await alerts()); for (const x of log.slice(0, 36)) say("  ", x.join(" "));
+            });
+            await part("do", async () => {
+              const words = JSON.parse(process.env.WORDS || "{}"); await tap(step("做")); await tap(button("開始做")); let right = 0, seen = "";
+              for (let i = 0; i < 40 && right < 5; i += 1) { const t = await js("return window.__last || ''"); const m = /^(?:Where (?:is|are)|Can you find|Show me|I'm looking for|Touch|Which ones? (?:is|are)) (?:the|Ben's) (\w+)/.exec(t); if (!m || t === seen) { await new Promise((k) => setTimeout(k, 500)); continue; } seen = t;
+                const at = await js(`const el = document.querySelector('[data-thing="' + arguments[0] + '"]'); const r = el.getBoundingClientRect(); const hits = []; for (let i = 0; i <= 20; i += 1) for (let j = 0; j <= 20; j += 1) { const x = r.left + r.width * i / 20, y = r.top + r.height * j / 20; const e = document.elementFromPoint(x, y); if (e && e.closest("[data-thing]") === el) hits.push([x, y, Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2)]); } hits.sort((a, b) => a[2] - b[2]); return hits[0];`, words[m[1]]); await finger(at[0], at[1]); right += 1; await nap(1500); say("  asked:", t, "-> touched", words[m[1]], "-> said:", await js("return window.__last")); }
+              say("do: answered", right); await shot("3-do");
+            });
+            await part("places", async () => { await tap(button("換地方")); await nap(1200); await shot("4-places"); await tap(`//dialog//button[starts-with(normalize-space(.), "診所")]`); await nap(1200); say("went to:", await js("return document.querySelector('h1').innerText"), "| too wide:", await js("return document.documentElement.scrollWidth - innerWidth")); await shot("5-clinic"); });
+            await part("settings", async () => { await tap(button("設定")); await nap(1200); say("settings:", await js("return [...document.querySelectorAll('dialog[open] p')].map((e) => e.innerText).filter((t) => /^版本/.test(t))"), "| list:", await js("return [...document.querySelectorAll('#voice option')].map((e) => e.innerText)")); await shot("6-settings"); });
+            await part("abilities", async () => say("can listen to speech:", await js("return typeof webkitSpeechRecognition"), "| keeps a copy:", await js("return ['serviceWorker' in navigator, !!(navigator.serviceWorker && navigator.serviceWorker.controller)]"), "| home screen icon:", await js("return (document.querySelector('link[rel=apple-touch-icon]') || {}).href")));
+            await part("close", async () => wd("DELETE", S));
+          }
+          // ---- 一般的 Safari，像平常那樣打開
+          await part("ordinary Safari", async () => { sim("openurl", id, SITE); await nap(20000); await shot("7-safari"); });
+          await part("sideways", async () => { run("osascript", ["-e", 'tell application "Simulator" to activate', "-e", "delay 1", "-e", 'tell application "System Events" to key code 123 using {command down}'], 25000); await nap(5000); await shot("8-side"); });
+          await part("without the net", async () => {
+            fs.writeFileSync("/tmp/pf.conf", "block return out quick inet from any to 185.199.108.0/22\npass all\n"); run("sudo", ["pfctl", "-f", "/tmp/pf.conf"]); try { run("sudo", ["pfctl", "-e"]); } catch { /* 本來就開著 */ }
+            try { try { run("curl", ["-sS", "-m", "10", "-o", "/dev/null", SITE]); say("without the net: NOT really cut"); } catch { say("without the net: really cut"); } sim("terminate", id, "com.apple.mobilesafari"); await nap(3000); sim("openurl", id, SITE + "?again=1"); await nap(14000); await shot("9-offline"); } finally { try { run("sudo", ["pfctl", "-d"]); } catch { /* 已經關了 */ } }
+          });
+          say("finished"); process.exit(0);
           EOF
-          base64 -d > icon-maskable-512.png <<'EOF'
-          iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAADDpiTIAAABIFBMVEX////+/v78/P75+Pz18/n47tz47tvu7vD269vu6ez26tXu
-          5ODz5M3q4OLv4Mb34LTs3srq28fj2+nm2dfh1Nrb0+3h0tDZzNjRydjz2q3n2L7r1Kvh0rndzrX1ynjay7PXyLDVxq7QxOXTxK3q
-          xH7PwNrJutn0vFHLvLX0tj/BsNnFrrq3rcy4ps63pMqzodCxndKwm8+um7a5oJqvmMOom72plsuok9Ckj9OijrmfidGdh9GchdCY
-          iLaag9CKg5qZgc+Xf86UfcuVfsKResmOdsaQeruJdreLc8SJcsOHcMKGb8CIb6uEbL+DbrCCa7uBaruBab2Aabx/aa59Zap3Yqdy
-          W6hvVqduVqZuVqVnXYJYTXZEPFw1LUwvKEUrJUA6oJ36AAAW8ElEQVR42u2de1faSheH0TantPS0y0IVW2+1C6wUlHp8C1JEQGi5
-          FCxRFPH2/b/Fy0UqhASSyUzYE37Pn5UOrOwnM3v2TCYeBcw1HlwCCAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIA
-          CAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAg
-          AIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAA
-          AAIACAABcAkgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACECLt6urGx9X376m9Jtev139uLG6+hYCCI/+xs7uIxurr2j8plerf3/T
-          zsZbCCAy/H+v9KMDBBR4tTH6m3beQgBhd/+ulp2PM1bg1cedsR+18QYCiODN+KXuXu2Z/qZ/NvR+085rCMCf1V19ZjkMvNrQ/00S
-          DQPSCPBqZ9fIgNn9qA2j37TzCgLwxWsY/93d1ZklJca/accLAbjycXfCxf6HWqc0SyvdKcA/k671rC726i5BK10qwMRrPaOLPVlK
-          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
-          rkJggg==
-          EOF
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add icon-*.png
-          git commit -m "加入主畫面圖示"
-          git push
+          sudo safaridriver --enable || echo "safaridriver not enabled" >> /tmp/out/phone.txt
+          node /tmp/phone.mjs || echo "stopped early" >> /tmp/out/phone.txt
+      - name: 寫出結果
+        if: always()
+        run: |
+          git config user.name check && git config user.email check@users.noreply.github.com
+          git switch -q --orphan site-check-phone && cp /tmp/out/* . && date -u > done.txt && git add -A && git commit -qm "檢查結果" && git push -qf origin site-check-phone
+  clean:
+    name: 刪除檢查結果
+    needs: [walk, phone]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sleep 1500
+          git push -q origin --delete site-check-walk || true
+          git push -q origin --delete site-check-phone || true

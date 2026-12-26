@@ -6,7 +6,8 @@ import { BigButton, PictureFrame, StageLayout, StepDone, VoiceTools } from "@/co
 import { wordById } from "@/content/index";
 import type { Patch, SceneData } from "@/content/types";
 import { mergePatch } from "@/lib/merge-patch";
-import { countLine, markHeard, markStep, useRate } from "@/lib/progress";
+import { nameIt } from "@/lib/phrases";
+import { countLine, markHeard, markStep, otherWords, useProgress, useRate } from "@/lib/progress";
 import { useScript } from "@/lib/script";
 import { speak, wait } from "@/lib/speech";
 import { stepById } from "@/lib/steps";
@@ -20,20 +21,26 @@ export function ListenStep({ scene }: { scene: SceneData }) {
   const [focus, setFocus] = useState<string | null>(null);
   const [mode, setMode] = useState<"idle" | "talking" | "done">("idle");
   const [begun, setBegun] = useState(false);
+  const other = useProgress((s) => otherWords(s.records, scene.id));
+  /** Which of the two ways of saying it is being played. */
+  const [way, setWay] = useState<"say" | "again">("say");
   const turnOf = useRef<Record<string, number>>({});
 
   const play = (from: number) => {
+    // Starting over: say it in the other words, so the ears follow the meaning and not the tune.
+    const now = from > 0 ? way : other ? "again" : "say";
+    setWay(now);
     setMode("talking");
     setBegun(true);
     if (from === 0) setPatch({});
     run(async (signal) => {
       for (let i = from; i < scene.beats.length; i += 1) {
-        const { focus: id, first, say, then } = scene.beats[i];
+        const { focus: id, first, then, [now]: lines } = scene.beats[i];
         setBeat(i);
         setPatch((p) => mergePatch(p, first));
         setFocus(id ?? null);
         await wait(300, signal);
-        for (const text of say) {
+        for (const text of lines) {
           await speak(text, { rate, signal });
           countLine();
           await wait(320, signal);
@@ -59,8 +66,9 @@ export function ListenStep({ scene }: { scene: SceneData }) {
   // Point at anything, any time, and hear about it.
   const tap = (id: string) => {
     if (mode === "talking") setMode("idle");
-    const lines = scene.beats.filter((b) => b.focus === id).flatMap((b) => b.say);
-    if (!lines.length) return;
+    const about = scene.beats.filter((b) => b.focus === id);
+    const lines = [...about.flatMap((b) => b.say), ...about.flatMap((b) => b.again)];
+    if (!lines.length) lines.push(nameIt(id));
     const turn = turnOf.current[id] ?? 0;
     turnOf.current[id] = turn + 1;
     setFocus(id);
@@ -83,7 +91,7 @@ export function ListenStep({ scene }: { scene: SceneData }) {
       controls={
         <>
           {mode === "done" && (
-            <StepDone onAgain={() => play(0)} sentences={scene.beats.flatMap((b) => b.say.map((text) => ({ text })))} />
+            <StepDone onAgain={() => play(0)} againLabel="換個說法再聽" sentences={scene.beats.flatMap((b) => b[way].map((text) => ({ text })))} />
           )}
           <VoiceTools progress={begun ? { now: beat, total: scene.beats.length } : undefined}>
             {mode === "talking" ? (
@@ -93,7 +101,7 @@ export function ListenStep({ scene }: { scene: SceneData }) {
             ) : (
               mode === "idle" && (
                 <BigButton icon={Play} onClick={() => play(begun ? beat : 0)}>
-                  {begun ? "繼續聽" : stepById("listen").start}
+                  {begun ? "繼續聽" : other ? "換個說法再聽" : stepById("listen").start}
                 </BigButton>
               )
             )}

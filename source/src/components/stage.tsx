@@ -204,7 +204,15 @@ export function Transcript({ sentences }: { sentences: readonly Sentence[] }) {
 }
 
 /** The end of a step: move on, or do it again. */
-export function StepDone({ onAgain, sentences }: { onAgain: () => void; sentences?: readonly Sentence[] }) {
+export function StepDone({
+  onAgain,
+  againLabel = "再來一次",
+  sentences,
+}: {
+  onAgain: () => void;
+  againLabel?: string;
+  sentences?: readonly Sentence[];
+}) {
   const scene = useUi((s) => s.scene);
   const view = useUi((s) => s.view);
   const openView = useUi((s) => s.openView);
@@ -228,7 +236,7 @@ export function StepDone({ onAgain, sentences }: { onAgain: () => void; sentence
             </BigButton>
           )}
           <BigButton icon={RotateCcw} quiet onClick={onAgain}>
-            再來一次
+            {againLabel}
           </BigButton>
         </div>
       </div>

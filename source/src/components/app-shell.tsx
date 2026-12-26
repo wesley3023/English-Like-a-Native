@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { Repeat, Settings2, Sprout } from "lucide-react";
+import { ChevronDown, Repeat, Settings2, Sprout } from "lucide-react";
 import { ArtSvg } from "@/art/art";
+import { PlacesPanel } from "@/components/places-panel";
 import { SettingsPanel } from "@/components/settings-panel";
 import { Button } from "@/components/ui";
 import { WordsPanel } from "@/components/words-panel";
-import { SCENES } from "@/content/index";
+import { sceneById } from "@/content/index";
 import { dueWords } from "@/lib/due";
 import { useProgress } from "@/lib/progress";
 import { useUi } from "@/lib/ui-store";
@@ -16,29 +17,27 @@ const tab =
 function Places() {
   const scene = useUi((s) => s.scene);
   const view = useUi((s) => s.view);
-  const openScene = useUi((s) => s.openScene);
   const openView = useUi((s) => s.openView);
+  const openPanel = useUi((s) => s.openPanel);
   const due = useProgress((s) => dueWords(s.records, Date.now()).length);
   const again = view === "again";
   return (
-    <nav aria-label="地方" className="order-last w-full min-w-0 md:order-none md:w-auto short:order-none short:w-auto">
-      <ul className="flex flex-wrap items-center gap-0.5 sm:gap-1">
-        {SCENES.map((s) => {
-          const here = !again && scene === s.id;
-          return (
-            <li key={s.id}>
-              <button
-                type="button"
-                aria-current={here ? "page" : undefined}
-                onClick={() => openScene(s.id)}
-                className={cn(tab, here ? "bg-foreground text-background" : "hover:bg-accent")}
-              >
-                {s.name}
-              </button>
-            </li>
-          );
-        })}
-        <li className="ml-1 border-l pl-1 sm:ml-2 sm:pl-2">
+    <nav aria-label="地方" className="min-w-0">
+      <ul className="flex items-center gap-1">
+        <li>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-current={again ? undefined : "page"}
+            onClick={() => openPanel("places")}
+            className={cn(tab, again ? "hover:bg-accent" : "bg-foreground text-background")}
+          >
+            {sceneById(scene).name}
+            <span className="sr-only">，換地方</span>
+            <ChevronDown className="size-4" aria-hidden="true" />
+          </button>
+        </li>
+        <li>
           <button
             type="button"
             aria-current={again ? "page" : undefined}
@@ -71,10 +70,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         跳到練習
       </a>
       <header className="border-b">
-        <div className="mx-auto flex w-full max-w-[90rem] flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:gap-x-5 sm:px-5 short:gap-x-3 short:py-0.5">
+        <div className="mx-auto flex w-full max-w-[90rem] items-center gap-x-2 px-3 py-2 sm:gap-x-5 sm:px-5 short:gap-x-3 short:py-0.5">
           <div className="flex items-center gap-2">
-            <ArtSvg id="wug" className="size-9" />
-            <span className="text-base font-semibold short:max-md:sr-only">像母語者一樣學英語</span>
+            <ArtSvg id="wug" className="size-9 shrink-0" />
+            <span className="text-base font-semibold max-sm:sr-only short:max-md:sr-only">像母語者一樣學英語</span>
           </div>
           <Places />
           <div className="ml-auto flex gap-1">
@@ -89,6 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
+      <PlacesPanel />
       <main className="flex flex-1 flex-col">
         {children}
       </main>

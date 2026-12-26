@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-export type Speaker = "main" | "mia" | "ben" | "rosa";
+export type Speaker = "main" | "mia" | "ben" | "rosa" | "lee";
 
 export interface Line {
   text: string;
@@ -39,15 +39,19 @@ const synth: SpeechSynthesis | null =
 
 // ---------------------------------------------------------------- voices
 
+/** What the device calls a voice, plus its identifier: on a phone set to Chinese the name itself may be translated. */
+const label = (v: SpeechSynthesisVoice) => `${v.name} ${v.voiceURI}`;
+
 const NOVELTY =
-  /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|\bfred\b|junior|kathy|ralph|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|espeak/i;
+  /albert|bad ?news|bahh|bells|boing|bubbles|cellos|good ?news|jester|hysterical|\borgan\b|superstar|princess|trinoids|whisper|wobble|deranged|zarvox|\bfred\b|junior|kathy|ralph|eloquence|eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|espeak/i;
 const FEMALE =
-  /female|aria|jenny|ava\b|emma|michelle|samantha|allison|susan|zira|karen|moira|tessa|victoria|joanna|salli|libby|sonia|maisie|natasha|clara|catherine|hazel|serena|nicky|joelle|noelle|zoe|google us english/i;
+  /female|aria|jenny|ava\b|emma|michelle|samantha|allison|susan|zira|karen|moira|tessa|victoria|joanna|salli|libby|sonia|maisie|natasha|clara|catherine|hazel|serena|nicky|joelle|noelle|zoe|martha|matilda|stephanie|fiona|\bkate\b|google us english/i;
+/** Asked only after FEMALE, so "male" here never means "female". */
 const MALE =
-  /\bmale|guy\b|andrew|brian|christopher|eric|roger|steffan|davis|tony|david|\bmark\b|\balex\b|daniel|aaron|evan|nathan|\btom\b|james|george|ryan|thomas|william|liam/i;
+  /male|guy\b|andrew|brian|christopher|eric|roger|steffan|davis|tony|david|\bmark\b|\balex\b|daniel|aaron|evan|nathan|\btom\b|james|george|ryan|thomas|william|liam|arthur|gordon|oliver|jamie|rishi/i;
 
 function quality(v: SpeechSynthesisVoice): number {
-  const name = v.name;
+  const name = label(v);
   let score = 0;
   if (/natural|neural/i.test(name)) score += 60;
   if (/premium/i.test(name)) score += 55;
@@ -60,11 +64,40 @@ function quality(v: SpeechSynthesisVoice): number {
   return score;
 }
 
+const PLACES: Record<string, string> = {
+  US: "美國",
+  GB: "英國",
+  AU: "澳洲",
+  CA: "加拿大",
+  IE: "愛爾蘭",
+  NZ: "紐西蘭",
+  ZA: "南非",
+  IN: "印度",
+  SG: "新加坡",
+  HK: "香港",
+  PH: "菲律賓",
+};
+
+/** The name for the list in the settings, with the accent: "Samantha（美國）". */
+export function voiceName(v: SpeechSynthesisVoice): string {
+  const place = PLACES[v.lang.split(/[-_]/)[1]?.toUpperCase() ?? ""];
+  if (!place || /google/i.test(v.name)) return v.name;
+  const short = v.name
+    .replace(/^Microsoft\s+/i, "")
+    .replace(/\s+-\s+English.*$/i, "")
+    .replace(/\s+Online\b/i, "")
+    .replace(/\s*\(Natural\)/i, "")
+    .replace(/([a-z])Multilingual$/, "$1 Multilingual");
+  // "Ava (Premium)", or the same in the language of the device.
+  if (/premium|enhanced/i.test(label(v))) return `${short.replace(/\s*[(（][^()（）]*[)）]$/, "")}（${place}，高品質）`;
+  return `${short}（${place}）`;
+}
+
 function refreshVoices() {
   if (!synth) return;
   const voices = synth
     .getVoices()
-    .filter((v) => /^en([-_]|$)/i.test(v.lang) && !NOVELTY.test(v.name))
+    .filter((v) => /^en([-_]|$)/i.test(v.lang) && !NOVELTY.test(label(v)))
     .sort((a, b) => quality(b) - quality(a));
   useVoice.setState({ voices });
 }
@@ -84,17 +117,44 @@ if (synth) {
   );
 }
 
-const isFemale = (v: SpeechSynthesisVoice) => FEMALE.test(v.name);
-const isMale = (v: SpeechSynthesisVoice) => !isFemale(v) && MALE.test(v.name);
+const isFemale = (v: SpeechSynthesisVoice) => FEMALE.test(label(v));
+const isMale = (v: SpeechSynthesisVoice) => !isFemale(v) && MALE.test(label(v));
+
+/** Some voices are made on a server. Without the internet only the ones on the device can speak. */
+let onDeviceOnly = false;
+
+function usableVoices(): SpeechSynthesisVoice[] {
+  if (!useVoice.getState().voices.length) refreshVoices();
+  const { voices } = useVoice.getState();
+  if (!onDeviceOnly && navigator.onLine !== false) return voices;
+  const local = voices.filter((v) => v.localService);
+  return local.length ? local : voices;
+}
+
+/** True when there is another set of voices worth trying. */
+function fallBackToDevice(): boolean {
+  if (onDeviceOnly) return false;
+  const { voices } = useVoice.getState();
+  onDeviceOnly = voices.some((v) => v.localService) && voices.some((v) => !v.localService);
+  return onDeviceOnly;
+}
+
+if (typeof window !== "undefined")
+  window.addEventListener("online", () => {
+    onDeviceOnly = false;
+  });
 
 function castFor(who: Speaker): { voice?: SpeechSynthesisVoice; pitch: number } {
-  if (!useVoice.getState().voices.length) refreshVoices();
-  const { voices, preferred } = useVoice.getState();
+  const voices = usableVoices();
+  const { preferred } = useVoice.getState();
   const main = voices.find((v) => v.voiceURI === preferred) ?? voices.find(isFemale) ?? voices[0];
   if (who === "main") return { voice: main, pitch: 1 };
-  if (who === "ben") {
-    const man = voices.find(isMale);
-    return man ? { voice: man, pitch: 1 } : { voice: main, pitch: 0.72 };
+  if (who === "ben" || who === "lee") {
+    const men = voices.filter(isMale);
+    if (!men.length) return { voice: main, pitch: who === "ben" ? 0.72 : 0.6 };
+    // The doctor is the older one.
+    if (who === "lee") return men[1] ? { voice: men[1], pitch: 0.95 } : { voice: men[0], pitch: 0.82 };
+    return { voice: men[0], pitch: 1 };
   }
   const other = voices.filter((v) => isFemale(v) && v !== main);
   if (who === "mia") return other[0] ? { voice: other[0], pitch: 1.08 } : { voice: main, pitch: 1.18 };
@@ -252,7 +312,8 @@ export async function speak(
       await showSilently(text, rate, signal);
       return;
     }
-    const heard = await utter(text, who, rate, signal);
+    let heard = await utter(text, who, rate, signal);
+    if (!heard && mine === token && fallBackToDevice()) heard = await utter(text, who, rate, signal);
     if (!heard && mine === token) {
       useVoice.setState({ silent: true });
       await showSilently(text, rate, signal);

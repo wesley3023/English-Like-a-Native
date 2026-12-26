@@ -5,7 +5,7 @@ import { useProgress } from "@/lib/progress";
 import { STEPS, type StepId } from "@/lib/steps";
 
 export type View = StepId | "again";
-export type Panel = "words" | "settings" | null;
+export type Panel = "places" | "words" | "settings" | null;
 
 interface UiState {
   scene: BackdropId;
@@ -40,7 +40,7 @@ export const useUi = create<UiState>((set) => ({
     useProgress.getState().change((r) => {
       r.scene = scene;
     });
-    set({ scene, view: nextStep(scene) });
+    set({ scene, view: nextStep(scene), panel: null });
   },
   openView: (view) => set({ view }),
   openPanel: (panel) => set({ panel }),

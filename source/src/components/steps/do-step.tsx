@@ -28,7 +28,7 @@ export function DoStep({ scene }: { scene: SceneData }) {
   const [mode, setMode] = useState<"idle" | "going" | "done">("idle");
   const [heard, setHeard] = useState<string[]>([]);
 
-  const wordOf = (id: string) => scene.things.find((t) => t.id === id)?.word;
+  const thingOf = (id: string) => scene.things.find((t) => t.id === id);
 
   const start = () => {
     setMode("going");
@@ -58,15 +58,26 @@ export function DoStep({ scene }: { scene: SceneData }) {
           signal.removeEventListener("abort", cut);
         }
       };
-      /** Waits for the right thing. True when nobody had to point at it. */
-      const expect = async (text: string, target: string, asked = false): Promise<{ alone: boolean; missed: number }> => {
+      /**
+       * Waits for the right thing; `alone` is true when nobody had to point at it.
+       * `parts`: touching the nose finds the head, too. `inHand`: already picked up, so touching it again means nothing.
+       */
+      const expect = async (
+        text: string,
+        target: string,
+        { parts = false, inHand = "" } = {},
+      ): Promise<{ alone: boolean; missed: number }> => {
         let alone = true;
-        for (let missed = 0, turn = 0; ; turn += 1) {
-          const id = asked && turn === 0 ? await tapOrPause(taps, PAUSE, signal) : await ask(text);
-          if (id === target) return { alone, missed };
+        let missed = 0;
+        let asked = inHand !== "";
+        for (;;) {
+          const id = asked ? await tapOrPause(taps, PAUSE, signal) : await ask(text);
+          if (id === target || (parts && id && thingOf(id)?.on === target)) return { alone, missed };
+          asked = id !== null && id === inHand;
+          if (asked) continue;
           if (id) {
             missed += 1;
-            await tell(nameIt(id, wordOf(id)));
+            await tell(nameIt(id, thingOf(id)?.word, thingOf(id)?.whose));
             await wait(150, signal);
           }
           // After two tries or a long quiet moment, point at it, like a parent would.
@@ -79,15 +90,15 @@ export function DoStep({ scene }: { scene: SceneData }) {
 
       /** True when it was found at the first try. */
       const find = async (id: string, i: number): Promise<boolean> => {
-        const word = wordOf(id) ?? id;
-        const question = askWhere(word, i);
+        const { word = id, whose } = thingOf(id) ?? {};
+        const question = askWhere(word, i, whose);
         setFocus(null);
         await wait(250, signal);
-        const { alone, missed } = await expect(question, id);
+        const { alone, missed } = await expect(question, id, { parts: true });
         setHeard((h) => [...h, question]);
         setFocus(id);
         if (alone) markGot(id);
-        await tell(sayYes(word, i));
+        await tell(sayYes(word, i, whose));
         return alone && missed === 0;
       };
 
@@ -106,7 +117,7 @@ export function DoStep({ scene }: { scene: SceneData }) {
       for (const act of scene.acts) {
         setFocus(null);
         for (const [i, id] of act.taps.entries()) {
-          await expect(act.ask, id, i > 0);
+          await expect(act.ask, id, { inHand: i > 0 ? act.taps[i - 1] : "" });
           setFocus(null);
           const last = i === act.taps.length - 1;
           setHeld(last ? null : id);

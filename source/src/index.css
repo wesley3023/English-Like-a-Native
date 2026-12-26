@@ -169,14 +169,23 @@
 .scene-thing {
   transition: left 0.55s ease, top 0.55s ease, width 0.55s ease, rotate 0.55s ease;
 }
-/* Small things keep a finger-sized target. */
-.scene-solid::after {
+/* Small things keep a finger-sized target around them, underneath everything that is drawn. */
+.scene-halo {
+  position: absolute;
+  z-index: 1;
+  width: 2.75rem;
+  height: 2.75rem;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+/* A nose sits on something bigger, so its extra room has to lie on top; not too much of it. */
+.scene-tight::after {
   content: "";
   position: absolute;
   left: 50%;
   top: 50%;
-  width: max(100%, 2.75rem);
-  height: max(100%, 2.75rem);
+  width: max(100%, 1.75rem);
+  height: max(100%, 1.75rem);
   transform: translate(-50%, -50%);
 }
 /* Big things behind others only take taps where they are painted. */

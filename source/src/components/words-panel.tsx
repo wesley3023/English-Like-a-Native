@@ -1,5 +1,6 @@
 import { HardDrive } from "lucide-react";
 import { ArtSvg } from "@/art/art";
+import { APPLE_TOUCH, ON_HOME_SCREEN } from "@/lib/device";
 import { sayOnce } from "@/lib/say-once";
 import { Panel } from "@/components/ui";
 import { SCENES, WORDS } from "@/content/index";
@@ -19,6 +20,8 @@ export function StorageNote() {
       </summary>
       <p className="pb-2 pl-6 leading-relaxed text-muted-foreground">
         不會分享給別人，也不會同步到其他瀏覽器或裝置。用同一個瀏覽器設定檔的人看得到；清除瀏覽資料後，進度就沒有了。
+        {APPLE_TOUCH && !ON_HOME_SCREEN && "很久沒打開這一頁時，iPhone 的瀏覽器也可能自動清掉。"}
+        可以在「設定」備份。
       </p>
     </details>
   );

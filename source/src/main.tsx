@@ -1,7 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/app";
+import { prepareDevice } from "@/lib/device";
 import "@/index.css";
+
+prepareDevice();
 
 const root = document.getElementById("root");
 if (root)

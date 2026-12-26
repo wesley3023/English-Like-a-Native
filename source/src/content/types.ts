@@ -50,6 +50,16 @@ export interface Thing extends Spot {
   decor?: boolean;
   /** Only the painted part takes taps (big things that sit behind others). */
   hollow?: boolean;
+  /** Small and in the middle of something bigger: a little more room to tap. */
+  tight?: boolean;
+  /** Part of something bigger: whoever looks for that one has found it, too. */
+  on?: string;
+  /** The second one of a pair counts as the first: the other ear is still "the ear". */
+  as?: string;
+  /** "Ben's" nose, not "the" nose. */
+  whose?: string;
+  /** How it looks on its own, away from the scene. */
+  card?: string;
 }
 
 export type Patch = Record<string, Partial<Spot>>;
@@ -59,6 +69,8 @@ export interface Beat {
   focus?: string;
   first?: Patch;
   say: string[];
+  /** The same moment in other words, for every second time around. */
+  again: string[];
   then?: Patch;
 }
 
@@ -113,7 +125,7 @@ export interface Turn {
 }
 
 export interface Talk {
-  who: "mia" | "ben" | "rosa";
+  who: "mia" | "ben" | "rosa" | "lee";
   crop: [number, number, number];
   extras?: Placed[];
   first: string;

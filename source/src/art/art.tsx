@@ -1,5 +1,5 @@
 import { drawCat, drawDog } from "@/art/animals";
-import { PEOPLE } from "@/art/people";
+import { bigHead, PEOPLE } from "@/art/people";
 import { artSize, type ArtId } from "@/art/sizes";
 import { THINGS } from "@/art/things";
 
@@ -13,7 +13,10 @@ export function Art({ id, state = "" }: { id: ArtId; state?: string }) {
     case "mia":
     case "ben":
     case "rosa":
+    case "lee":
       return PEOPLE[id](state);
+    case "head":
+      return bigHead(state);
     default:
       return THINGS[id](state);
   }

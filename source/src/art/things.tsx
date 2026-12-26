@@ -1,7 +1,11 @@
+import { BEDROOM } from "@/art/bedroom-things";
+import { CLINIC } from "@/art/clinic-things";
+import { DINER } from "@/art/diner-things";
 import { C, E, L, P, R, Shadow, type Draw } from "@/art/shapes";
 import type { ArtId } from "@/art/sizes";
+import { STREET } from "@/art/street-things";
 
-type ThingId = Exclude<ArtId, "cat" | "dog" | "mia" | "ben" | "rosa">;
+export type ThingId = Exclude<ArtId, "cat" | "dog" | "mia" | "ben" | "rosa" | "lee" | "head">;
 
 const steam = (
   <g className="art-steam">
@@ -20,7 +24,7 @@ const wheel = (x: number) => (
   </>
 );
 
-export const THINGS: Record<ThingId, Draw> = {
+const HOME = {
   fridge: (s) =>
     s === "open" ? (
       <>
@@ -91,6 +95,8 @@ export const THINGS: Record<ThingId, Draw> = {
   table: () => (
     <>
       <E at={[280, 262]} r={[262, 10]} f="#2A1E12" o={0.12} />
+      {/* The empty room between the legs still belongs to the table when someone taps it. */}
+      <R b={[34, 118, 492, 144]} f="transparent" />
       <R b={[96, 110, 20, 120]} r={5} f="#7D4E25" />
       <R b={[444, 110, 20, 120]} r={5} f="#7D4E25" />
       <R b={[34, 118, 28, 146]} r={6} f="#96602F" />
@@ -512,11 +518,11 @@ export const THINGS: Record<ThingId, Draw> = {
 
   cloud: (s) => (
     <>
-      <C at={[62, 58]} r={34} f={s === "rain" ? "#AEBBC6" : "#FFFFFF"} />
-      <C at={[106, 42]} r={40} f={s === "rain" ? "#BCC8D2" : "#FFFFFF"} />
-      <C at={[154, 56]} r={34} f={s === "rain" ? "#AEBBC6" : "#FFFFFF"} />
-      <R b={[28, 56, 162, 36]} r={18} f={s === "rain" ? "#AEBBC6" : "#FFFFFF"} />
-      <R b={[40, 78, 140, 14]} r={7} f={s === "rain" ? "#97A6B3" : "#E4F0F6"} />
+      <C at={[62, 58]} r={34} f={s === "dark" ? "#8796A4" : s === "rain" ? "#AEBBC6" : "#FFFFFF"} />
+      <C at={[106, 42]} r={40} f={s === "dark" ? "#95A4B1" : s === "rain" ? "#BCC8D2" : "#FFFFFF"} />
+      <C at={[154, 56]} r={34} f={s === "dark" ? "#8796A4" : s === "rain" ? "#AEBBC6" : "#FFFFFF"} />
+      <R b={[28, 56, 162, 36]} r={18} f={s === "dark" ? "#8796A4" : s === "rain" ? "#AEBBC6" : "#FFFFFF"} />
+      <R b={[40, 78, 140, 14]} r={7} f={s === "dark" ? "#6F7F8E" : s === "rain" ? "#97A6B3" : "#E4F0F6"} />
       {s === "rain" && <L d="M58 104 l-6 16 M92 104 l-6 16 M126 104 l-6 16 M160 104 l-6 16" c="#5D9CC4" w={5} />}
     </>
   ),
@@ -706,4 +712,6 @@ export const THINGS: Record<ThingId, Draw> = {
       <L d="M46 88 Q60 96 76 86" c="#7A3418" w={4} />
     </>
   ),
-};
+} satisfies Record<string, Draw>;
+
+export const THINGS: Record<ThingId, Draw> = { ...HOME, ...BEDROOM, ...STREET, ...DINER, ...CLINIC };

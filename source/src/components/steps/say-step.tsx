@@ -12,7 +12,16 @@ import { speak, wait, type Speaker } from "@/lib/speech";
 import { stepById } from "@/lib/steps";
 import { useTurn } from "@/lib/use-turn";
 
-const PARTNER: Record<SceneData["id"], Speaker> = { kitchen: "ben", living: "ben", park: "mia", store: "rosa" };
+const PARTNER: Record<SceneData["id"], Speaker> = {
+  kitchen: "ben",
+  living: "ben",
+  bedroom: "ben",
+  park: "mia",
+  street: "ben",
+  store: "rosa",
+  restaurant: "rosa",
+  clinic: "lee",
+};
 
 /** 2–3: whole lines, never single words. Say it and the world answers. */
 export function SayStep({ scene }: { scene: SceneData }) {
