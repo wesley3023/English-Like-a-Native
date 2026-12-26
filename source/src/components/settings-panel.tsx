@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronDown, Volume2 } from "lucide-react";
+import { MuteHint } from "@/components/mute-hint";
 import { AskFirst, Button, Panel, Switch } from "@/components/ui";
 import { StorageNote } from "@/components/words-panel";
 import { useProgress, useRate, type Speed } from "@/lib/progress";
@@ -54,6 +55,7 @@ export function SettingsPanel() {
             <Volume2 aria-hidden="true" />
             試聽
           </Button>
+          <MuteHint />
         </div>
 
         <fieldset>

@@ -26,8 +26,8 @@ export function GrowthRuler() {
   const steps = useProgress((s) => s.records.steps);
 
   return (
-    <nav aria-label={`${sceneById(scene).name}的七個步驟`} className="flex min-w-0 lg:h-[min(calc(100dvh-6.5rem),38rem)]">
-      <ol className="grid w-full grid-cols-7 gap-1 lg:flex lg:flex-col-reverse lg:gap-0">
+    <nav aria-label={`${sceneById(scene).name}的七個步驟`} className="flex min-w-0 lg:h-[min(calc(100dvh-6.5rem),38rem)] short:h-[calc(100dvh-4.25rem)]">
+      <ol className="grid w-full grid-cols-7 gap-1 lg:flex lg:flex-col-reverse lg:gap-0 short:grid-cols-1 short:grid-rows-7 short:gap-0.5">
         {STEPS.map((step, i) => {
           const active = view === step.id;
           const at = steps[`${scene}:${step.id}`];
@@ -49,7 +49,7 @@ export function GrowthRuler() {
                 aria-current={active ? "step" : undefined}
                 onClick={() => openView(step.id)}
                 className={cn(
-                  "relative flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:ml-2 lg:min-h-12 lg:flex-row lg:justify-start lg:gap-2 lg:self-end lg:px-3 lg:text-base",
+                  "relative flex min-h-14 w-full min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-1.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:ml-2 lg:min-h-12 lg:flex-row lg:justify-start lg:gap-2 lg:self-end lg:px-3 lg:text-base short:min-h-0 short:flex-row short:justify-start short:gap-1.5 short:px-2 short:py-0 short:text-sm",
                   active ? "bg-primary text-primary-foreground" : "hover:bg-accent",
                 )}
               >

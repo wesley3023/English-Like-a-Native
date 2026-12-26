@@ -88,6 +88,7 @@ const isFemale = (v: SpeechSynthesisVoice) => FEMALE.test(v.name);
 const isMale = (v: SpeechSynthesisVoice) => !isFemale(v) && MALE.test(v.name);
 
 function castFor(who: Speaker): { voice?: SpeechSynthesisVoice; pitch: number } {
+  if (!useVoice.getState().voices.length) refreshVoices();
   const { voices, preferred } = useVoice.getState();
   const main = voices.find((v) => v.voiceURI === preferred) ?? voices.find(isFemale) ?? voices[0];
   if (who === "main") return { voice: main, pitch: 1 };

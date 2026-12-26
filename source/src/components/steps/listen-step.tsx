@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { SceneView } from "@/components/scene-view";
+import { MuteHint } from "@/components/mute-hint";
 import { BigButton, PictureFrame, StageLayout, StepDone, VoiceTools } from "@/components/stage";
 import { wordById } from "@/content/index";
 import type { Patch, SceneData } from "@/content/types";
@@ -97,6 +98,7 @@ export function ListenStep({ scene }: { scene: SceneData }) {
               )
             )}
           </VoiceTools>
+          {!begun && <MuteHint />}
         </>
       }
     />

@@ -122,9 +122,10 @@ export function StoryStep({ scene }: { scene: SceneData }) {
   return (
     <StageLayout
       below={23}
+      text={part === "follow" ? 4.5 : 0}
       status={part === "done" ? stepById("story").done : ""}
       picture={
-        <PictureFrame plain={part === "follow"}>
+        <PictureFrame plain={part === "follow"} cards={part === "asked" || part === "order"}>
           {part === "asked" && choice ? (
             <ChoiceRow pics={choice.pics} lit={choice.lit} onPick={choice.ready ? picks.send : undefined} />
           ) : part === "order" ? (
@@ -156,7 +157,7 @@ export function StoryStep({ scene }: { scene: SceneData }) {
             <>
               <PicView pic={current.pic} wide />
               {part === "follow" && (
-                <LitText text={current.text} className="px-4 py-4 text-center text-xl leading-relaxed sm:px-8 sm:text-2xl" />
+                <LitText text={current.text} className="px-4 py-4 text-center text-xl leading-relaxed sm:px-8 sm:text-2xl short:px-3 short:py-1.5 short:text-lg short:leading-snug" />
               )}
             </>
           )}

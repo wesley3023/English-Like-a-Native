@@ -57,7 +57,7 @@ export function Home() {
   }, [scene, view]);
 
   return (
-    <div className="mx-auto grid w-full max-w-[90rem] gap-3 px-3 py-3 sm:px-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6 lg:py-5">
+    <div className="mx-auto grid w-full max-w-[90rem] gap-3 px-3 py-3 sm:px-5 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-6 lg:py-5 short:grid-cols-[5.25rem_minmax(0,1fr)] short:py-2">
       <GrowthRuler />
       <section id="work" tabIndex={-1} aria-label="練習" className="min-w-0 outline-none">
         {problem !== "none" && (

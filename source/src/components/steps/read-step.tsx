@@ -120,21 +120,21 @@ export function ReadStep({ scene }: { scene: SceneData }) {
       picture={
         <PictureFrame plain>
           {screen?.kind === "check" ? (
-            <div className="stage-fill flex flex-col justify-center gap-2 py-4 sm:gap-6">
-              <p lang="en" className="font-story px-4 text-center text-2xl text-balance sm:text-4xl">
+            <div className="stage-fill flex flex-col justify-center gap-2 py-4 sm:gap-6 short:gap-1 short:py-2">
+              <p lang="en" className="font-story px-4 text-center text-2xl text-balance sm:text-4xl short:text-2xl">
                 {screen.text}
               </p>
               <ChoiceRow pics={screen.pics} lit={screen.lit} onPick={screen.ready ? picks.send : undefined} fill={false} />
             </div>
           ) : (
-            <div className="stage-fill flex min-h-[18rem] flex-col items-center justify-center gap-6 p-4 sm:p-8">
+            <div className="stage-fill flex min-h-[18rem] flex-col items-center justify-center gap-6 p-4 sm:p-8 short:min-h-0 short:gap-3 short:p-3">
               {shown && (
-                <div className="grid h-32 w-48 place-items-center rounded-2xl bg-paper p-4 sm:h-48 sm:w-72" aria-hidden="true">
-                  <ArtSvg id={shown.art} state={shown.state} className="max-h-24 max-w-full sm:max-h-40" />
+                <div className="grid h-32 w-48 place-items-center rounded-2xl bg-paper p-4 sm:h-48 sm:w-72 short:h-28 short:w-44 short:p-3" aria-hidden="true">
+                  <ArtSvg id={shown.art} state={shown.state} className="max-h-24 max-w-full sm:max-h-40 short:max-h-22" />
                 </div>
               )}
               {screen?.kind === "family" && (
-                <ul lang="en" className="flex flex-wrap justify-center gap-2 sm:gap-3">
+                <ul lang="en" className="flex flex-wrap justify-center gap-2 sm:gap-3 short:gap-1.5">
                   {screen.family.words.map((word, i) => (
                     <li key={word}>
                       <button
@@ -142,7 +142,7 @@ export function ReadStep({ scene }: { scene: SceneData }) {
                         aria-disabled={!screen.ready || undefined}
                         onClick={() => screen.ready && sayOnce(`${word}.`, "main", rate * 0.85)}
                         className={cn(
-                          "font-story min-h-12 rounded-xl border-2 border-transparent px-4 py-2 text-3xl focus-visible:outline-3 focus-visible:outline-ring sm:text-5xl",
+                          "font-story min-h-12 rounded-xl border-2 border-transparent px-4 py-2 text-3xl focus-visible:outline-3 focus-visible:outline-ring sm:text-5xl short:min-h-10 short:px-2 short:py-1 short:text-3xl",
                           screen.ready && "hover:bg-accent",
                           screen.lit === i && "border-primary",
                         )}
@@ -154,7 +154,7 @@ export function ReadStep({ scene }: { scene: SceneData }) {
                 </ul>
               )}
               {screen?.kind === "spell" && (
-                <ul lang="en" className="flex flex-wrap justify-center gap-2 sm:gap-3">
+                <ul lang="en" className="flex flex-wrap justify-center gap-2 sm:gap-3 short:gap-1.5">
                   {screen.options.map((word, i) => (
                     <li key={i}>
                       <Button
@@ -162,7 +162,7 @@ export function ReadStep({ scene }: { scene: SceneData }) {
                         aria-disabled={!screen.ready || undefined}
                         onClick={() => picks.send(i)}
                         className={cn(
-                          "font-story h-auto min-h-14 rounded-xl border-2 px-5 py-2 text-2xl whitespace-normal sm:text-4xl",
+                          "font-story h-auto min-h-14 rounded-xl border-2 px-5 py-2 text-2xl whitespace-normal sm:text-4xl short:min-h-11 short:px-2.5 short:py-1 short:text-xl",
                           screen.lit === word && "border-primary",
                         )}
                       >

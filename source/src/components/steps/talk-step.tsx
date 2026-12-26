@@ -99,15 +99,15 @@ export function TalkStep({ scene }: { scene: SceneData }) {
       controls={
         <>
           {replies.length > 0 && (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 short:gap-1.5">
               <h2 className="text-base font-medium">先聽聽看，再回答</h2>
-              <ul className="grid gap-2 @xl:grid-cols-3">
+              <ul className="grid gap-2 @xl:grid-cols-3 short:gap-1.5">
                 {replies.map((reply, i) => (
-                  <li key={i} className="flex items-center gap-2 rounded-2xl border bg-card p-2">
+                  <li key={i} className="flex items-center gap-2 rounded-2xl border bg-card p-2 short:p-1">
                     <Button
                       variant="secondary"
                       size="icon-lg"
-                      className="size-12 shrink-0 rounded-full aria-disabled:opacity-50"
+                      className="size-12 shrink-0 rounded-full aria-disabled:opacity-50 short:size-10"
                       aria-label={`聽回答 ${i + 1}`}
                       aria-disabled={off || undefined}
                       onClick={() => !off && sayOnce(reply.text, "main", rate)}
@@ -116,7 +116,7 @@ export function TalkStep({ scene }: { scene: SceneData }) {
                     </Button>
                     <Button
                       variant="outline"
-                      className="h-auto min-h-12 flex-1 rounded-xl text-base whitespace-normal aria-disabled:opacity-50"
+                      className="h-auto min-h-12 flex-1 rounded-xl text-base whitespace-normal aria-disabled:opacity-50 short:min-h-10"
                       aria-disabled={off || undefined}
                       onClick={() => turn.send({ kind: "said", index: i })}
                     >

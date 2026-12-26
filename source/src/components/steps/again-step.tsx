@@ -69,7 +69,7 @@ export function AgainStep() {
     <StageLayout
       status={mode === "done" ? `又見到 ${total} 個詞` : ""}
       picture={
-        <PictureFrame>
+        <PictureFrame cards>
           <div className="stage-cards grid-cols-2 sm:grid-cols-3">
             {(board.length ? board : familiar.slice(0, 6)).map((w) => (
               <button
@@ -84,11 +84,11 @@ export function AgainStep() {
                   lit === w.id && "border-primary",
                 )}
               >
-                <span className={cn("absolute inset-x-6 top-3", lit === w.id ? "bottom-10" : "bottom-3")}>
+                <span className={cn("absolute inset-x-6 top-3 short:inset-x-2 short:top-2", lit === w.id ? "bottom-10 short:bottom-7" : "bottom-3 short:bottom-2")}>
                   <ArtSvg id={w.art} state={w.state} className="size-full" />
                 </span>
                 {lit === w.id && (
-                  <span className="font-story absolute inset-x-0 bottom-1.5 text-center text-xl font-semibold">{w.word}</span>
+                  <span className="font-story absolute inset-x-0 bottom-1.5 text-center text-xl font-semibold short:bottom-0.5 short:text-base">{w.word}</span>
                 )}
               </button>
             ))}

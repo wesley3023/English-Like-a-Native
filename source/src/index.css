@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* A phone held sideways: wide, but hardly any height. */
+@custom-variant short {
+  @media (max-height: 30rem) and (min-width: 40rem) and (max-width: 63.99rem) {
+    @slot;
+  }
+}
+
 @font-face {
   font-family: "Geist Variable";
   font-style: normal;
@@ -276,6 +283,11 @@
 @media (min-width: 1280px) {
   .stage-picture {
     max-width: calc((100dvh - 6.5rem) * 1.5625);
+  }
+}
+@media (max-height: 30rem) and (min-width: 40rem) and (max-width: 63.99rem) {
+  .stage-picture {
+    max-width: max(15rem, calc((100dvh - 4.25rem - var(--text)) * 1.5625));
   }
 }
 

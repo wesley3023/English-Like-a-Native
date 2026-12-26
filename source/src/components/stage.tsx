@@ -16,12 +16,15 @@ export function StageLayout({
   controls,
   status = "",
   below = 22,
+  text = 0,
 }: {
   picture: ReactNode;
   controls: ReactNode;
   status?: string;
   /** Height in rem kept free around the picture, so what has to be pressed under it stays in view. */
   below?: number;
+  /** Height in rem of the text inside the picture frame, if there is any. */
+  text?: number;
 }) {
   const scene = useUi((s) => s.scene);
   const view = useUi((s) => s.view);
@@ -29,8 +32,8 @@ export function StageLayout({
   const due = useProgress((s) => dueWords(s.records, Date.now()).length);
   const speaking = useVoice((s) => s.speaking);
   return (
-    <div className="grid gap-x-6 gap-y-3 xl:grid-cols-[minmax(0,1fr)_18rem] xl:grid-rows-[auto_1fr]">
-      <header className="flex flex-wrap items-center gap-x-3 xl:col-start-2 xl:pt-1">
+    <div className="grid gap-x-6 gap-y-3 xl:grid-cols-[minmax(0,1fr)_18rem] xl:grid-rows-[auto_1fr] short:grid-cols-[minmax(0,1fr)_15rem] short:grid-rows-[auto_1fr] short:gap-x-4 short:gap-y-2">
+      <header className="flex flex-wrap items-center gap-x-3 xl:col-start-2 xl:pt-1 short:col-start-2">
         <h1 className="text-xl font-semibold xl:text-2xl">
           {step ? `${sceneById(scene).name}：${step.name}` : "再遇見"}
         </h1>
@@ -42,19 +45,19 @@ export function StageLayout({
       <div
         id="stage"
         tabIndex={-1}
-        style={{ "--below": `${below}rem` } as CSSProperties}
-        className="stage-picture mx-auto w-full outline-none xl:col-start-1 xl:row-span-2 xl:row-start-1"
+        style={{ "--below": `${below}rem`, "--text": `${text}rem` } as CSSProperties}
+        className="stage-picture mx-auto w-full outline-none xl:col-start-1 xl:row-span-2 xl:row-start-1 short:col-start-1 short:row-span-2 short:row-start-1"
       >
         {picture}
       </div>
       <LiveStatus>{status}</LiveStatus>
-      <div className="@container flex min-w-0 flex-col gap-4 xl:col-start-2">{controls}</div>
+      <div className="@container flex min-w-0 flex-col gap-4 xl:col-start-2 short:col-start-2 short:gap-2.5">{controls}</div>
     </div>
   );
 }
 
 /** The frame around every picture, with subtitles when they are on. */
-export function PictureFrame({ children, plain = false }: { children: ReactNode; plain?: boolean }) {
+export function PictureFrame({ children, plain = false, cards = false }: { children: ReactNode; plain?: boolean; cards?: boolean }) {
   const captions = useProgress((s) => s.records.captions);
   const silent = useVoice((s) => s.silent);
   const line = useVoice((s) => s.line);
@@ -62,8 +65,8 @@ export function PictureFrame({ children, plain = false }: { children: ReactNode;
     <div className="relative overflow-hidden rounded-2xl border bg-card">
       {children}
       {!plain && (captions || silent) && line && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-2 sm:p-4">
-          <p lang="en" className="rounded-lg bg-black/85 px-3 py-1.5 text-center text-base leading-snug text-white sm:text-lg">
+        <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-2 sm:p-4 short:p-2", cards && "max-lg:static max-lg:pt-0")}>
+          <p lang="en" className="rounded-lg bg-black/85 px-3 py-1.5 text-center text-base leading-snug text-white sm:text-lg short:px-2 short:py-1 short:text-sm">
             {line.text}
           </p>
         </div>
@@ -118,9 +121,9 @@ export function VoiceTools({ children, progress }: { children?: ReactNode; progr
   const change = useProgress((s) => s.change);
   const canRepeat = line !== null && !speaking;
   const again = (factor: number) => canRepeat && sayOnce(line.text, line.who, line.rate * factor);
-  const tool = "aria-disabled:opacity-50 h-auto min-h-11 flex-1 flex-col gap-1 rounded-xl px-2 py-2 text-xs whitespace-normal has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-5";
+  const tool = "aria-disabled:opacity-50 h-auto min-h-11 flex-1 flex-col gap-1 rounded-xl px-2 py-2 short:px-1 short:py-1 text-xs whitespace-normal has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-5";
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 short:gap-2.5">
       {children && <div className="flex flex-wrap items-center gap-2 empty:hidden">{children}</div>}
       {progress && (
         <div

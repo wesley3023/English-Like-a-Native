@@ -1,4 +1,4 @@
-# 暫時用的檢查：看網站設定和線上狀態。結果寫到 site-check 分支，之後自動刪除。
+# 暫時用的檢查：等新版本上線後，用 Safari 的引擎打開網站測試。結果寫到 site-check-2 分支，之後自動刪除。
 name: 檢查網站
 on:
   push:
@@ -6,38 +6,48 @@ on:
     paths: [".github/workflows/check-site.yml"]
 permissions:
   contents: write
-  pages: read
-  actions: read
-  deployments: read
 jobs:
   check:
     name: 檢查
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      GH_TOKEN: ${{ github.token }}
       SITE: https://wesley3023.github.io/English-Like-a-Native/
     steps:
       - uses: actions/checkout@v7
-      - name: 查設定和線上狀態
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: 等新版本上線
         run: |
-          mkdir -p /tmp/out /tmp/site && cp index.html /tmp/site/
-          git config user.name check && git config user.email check@users.noreply.github.com
-          git switch -q --orphan site-check
-          look() {
-            {
-              echo "##### $1 $(date -u +%H:%M:%S)"
-              echo "-- pages"; gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{status,build_type,source,html_url,public,https_enforced}' 2>&1 || true
-              echo "-- latest build"; gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '{status,error,commit,created_at,updated_at}' 2>&1 || true
-              echo "-- runs"; gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=8" --jq '.workflow_runs[] | [.name,.event,.status,(.conclusion//"-"),.created_at,.head_sha[0:7]] | join(" | ")' 2>&1 || true
-              echo "-- deployments"; gh api "repos/$GITHUB_REPOSITORY/deployments?per_page=5" --jq '.[] | [.environment,.created_at,.sha[0:7]] | join(" | ")' 2>&1 || true
-              for u in "$SITE" "$SITE?c=$RANDOM"; do echo "-- $u"; curl -sS -o /tmp/body -w '%{http_code} %{content_type} %{size_download} bytes\n' "$u" 2>&1; grep -o '<title>[^<]*</title>' /tmp/body | head -1; cmp -s /tmp/body /tmp/site/index.html && echo "same as index.html"; done
-            } >> /tmp/out/result.txt
-            cp /tmp/out/* . && git add -A && git commit -qm "檢查結果" && git push -qf origin site-check
-          }
-          look first
-          sleep 60; look second
-          sleep 60; look third
-      - name: 留一段時間再刪除
+          mkdir -p /tmp/out && cp index.html /tmp/want.html
+          for i in $(seq 1 30); do
+            code=$(curl -sS -o /tmp/live.html -w '%{http_code}' "$SITE?c=$i$RANDOM" || true)
+            if [ "$code" = 200 ] && cmp -s /tmp/live.html /tmp/want.html; then echo "new version live after try $i" >> /tmp/out/result.txt; break; fi
+            sleep 10
+          done
+          echo "last code $code, same file: $(cmp -s /tmp/live.html /tmp/want.html && echo yes || echo no)" >> /tmp/out/result.txt
+      - name: 用 Safari 的引擎打開
+        run: |
+          mkdir /tmp/t && cd /tmp/t && npm init -y > /dev/null && npm install --no-audit --no-fund playwright > /dev/null && npx playwright install --with-deps webkit > /tmp/install.txt 2>&1 || tail -5 /tmp/install.txt >> /tmp/out/result.txt
+          cat > test.js <<'EOF'
+          const { webkit, devices } = require("playwright"); const fs = require("fs"); const say = (...a) => fs.appendFileSync("/tmp/out/result.txt", a.map((x) => typeof x === "string" ? x : JSON.stringify(x)).join(" ") + "\n");
+          (async () => { const b = await webkit.launch(); say("webkit", b.version());
+            for (const [name, dev] of [["up", "iPhone 15 Pro"], ["side", "iPhone 15 Pro landscape"]]) {
+              const c = await b.newContext({ ...devices[dev], locale: "zh-TW" }); const p = await c.newPage(); const bad = []; p.on("pageerror", (e) => bad.push(e.message)); p.on("console", (m) => { if (m.type() === "error") bad.push(m.text()); });
+              const t = Date.now(); const r = await p.goto(process.env.SITE + "?t=" + t, { waitUntil: "load" }); await p.waitForSelector("h1", { timeout: 20000 }); const v = p.viewportSize(); const start = p.getByRole("button", { name: "開始聽" }); const box = await start.boundingBox();
+              say(name, v, "status", r.status(), "in", Date.now() - t, "ms |", await p.title(), "|", await p.locator("h1").innerText(), "| start button at", Math.round(box.y), "to", Math.round(box.y + box.height), "| in view", box.y + box.height <= v.height);
+              const pic = async (n) => fs.writeFileSync(`/tmp/out/${name}-${n}.b64`, (await p.screenshot({ type: "jpeg", quality: 60, scale: "css" })).toString("base64")); await pic("first");
+              await start.tap(); await p.waitForTimeout(8000); say("  after tap:", await p.getByRole("button", { name: /暫停|繼續聽/ }).innerText(), "| voices", await p.evaluate(() => "speechSynthesis" in window ? speechSynthesis.getVoices().length : "none"), "| shows text instead", await p.getByRole("alert").count(), "| errors", bad); await pic("on");
+              await p.getByRole("navigation", { name: /七個步驟/ }).getByRole("button", { name: /^做/ }).tap(); await p.getByRole("button", { name: "開始做" }).tap(); await p.waitForTimeout(2500); await p.locator('[data-thing="cat"]').tap(); await p.waitForTimeout(2500); say("  step 2 answers a tap | errors", bad);
+              await p.getByRole("button", { name: "設定" }).tap(); await p.waitForTimeout(600); say("  settings open", await p.locator("dialog[open]").count()); await p.getByRole("button", { name: "關閉" }).tap(); await p.reload(); await p.waitForSelector("h1"); say("  after reload:", await p.locator("h1").innerText(), "| saved", await p.evaluate(() => !!localStorage.getItem("english-like-a-native:records"))); await c.close(); }
+            await b.close(); })().catch((e) => { say("FAILED", e.message.split("\n").slice(0, 4).join(" | ")); });
+          EOF
+          node test.js
+      - name: 寫出結果
         if: always()
-        run: sleep 900; git push -q origin --delete site-check || true
+        run: |
+          git config user.name check && git config user.email check@users.noreply.github.com
+          git switch -q --orphan site-check-2 && cp /tmp/out/* . && date -u > done.txt && git add -A && git commit -qm "檢查結果" && git push -qf origin site-check-2
+          sleep 600; git push -q origin --delete site-check-2 || true

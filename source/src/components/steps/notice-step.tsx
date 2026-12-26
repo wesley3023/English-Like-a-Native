@@ -96,7 +96,7 @@ export function NoticeStep({ scene }: { scene: SceneData }) {
       below={26}
       status={done ? stepById("notice").done : ""}
       picture={
-        <PictureFrame>
+        <PictureFrame cards={screen?.kind === "examples"}>
           {screen?.kind === "examples" ? (
             <div className={cn("stage-cards grid-cols-2", screen.examples.length > 2 && "sm:grid-cols-3")}>
               {screen.examples.map((example, i) => (

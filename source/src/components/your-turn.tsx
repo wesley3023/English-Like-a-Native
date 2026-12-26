@@ -9,7 +9,7 @@ export function TurnButtons({ turn, showSaid = true }: { turn: LearnerTurn; show
   const hearing = turn.phase === "hearing";
   const off = turn.phase !== "ready";
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 short:gap-1.5">
       <div className="flex flex-wrap gap-2">
         {mic && (
           <BigButton icon={hearing ? MicOff : Mic} off={off} onClick={() => turn.send({ kind: "mic" })}>

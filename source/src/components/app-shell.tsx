@@ -21,7 +21,7 @@ function Places() {
   const due = useProgress((s) => dueWords(s.records, Date.now()).length);
   const again = view === "again";
   return (
-    <nav aria-label="地方" className="order-last w-full min-w-0 md:order-none md:w-auto">
+    <nav aria-label="地方" className="order-last w-full min-w-0 md:order-none md:w-auto short:order-none short:w-auto">
       <ul className="flex flex-wrap items-center gap-0.5 sm:gap-1">
         {SCENES.map((s) => {
           const here = !again && scene === s.id;
@@ -71,10 +71,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         跳到練習
       </a>
       <header className="border-b">
-        <div className="mx-auto flex w-full max-w-[90rem] flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:gap-x-5 sm:px-5">
+        <div className="mx-auto flex w-full max-w-[90rem] flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 sm:gap-x-5 sm:px-5 short:gap-x-3 short:py-0.5">
           <div className="flex items-center gap-2">
             <ArtSvg id="wug" className="size-9" />
-            <span className="text-base font-semibold">像母語者一樣學英語</span>
+            <span className="text-base font-semibold short:max-md:sr-only">像母語者一樣學英語</span>
           </div>
           <Places />
           <div className="ml-auto flex gap-1">
