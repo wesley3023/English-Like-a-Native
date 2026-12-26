@@ -1,0 +1,43 @@
+# 暫時用的檢查：看網站設定和線上狀態。結果寫到 site-check 分支，之後自動刪除。
+name: 檢查網站
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/check-site.yml"]
+permissions:
+  contents: write
+  pages: read
+  actions: read
+  deployments: read
+jobs:
+  check:
+    name: 檢查
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SITE: https://wesley3023.github.io/English-Like-a-Native/
+    steps:
+      - uses: actions/checkout@v7
+      - name: 查設定和線上狀態
+        run: |
+          mkdir -p /tmp/out /tmp/site && cp index.html /tmp/site/
+          git config user.name check && git config user.email check@users.noreply.github.com
+          git switch -q --orphan site-check
+          look() {
+            {
+              echo "##### $1 $(date -u +%H:%M:%S)"
+              echo "-- pages"; gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{status,build_type,source,html_url,public,https_enforced}' 2>&1 || true
+              echo "-- latest build"; gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '{status,error,commit,created_at,updated_at}' 2>&1 || true
+              echo "-- runs"; gh api "repos/$GITHUB_REPOSITORY/actions/runs?per_page=8" --jq '.workflow_runs[] | [.name,.event,.status,(.conclusion//"-"),.created_at,.head_sha[0:7]] | join(" | ")' 2>&1 || true
+              echo "-- deployments"; gh api "repos/$GITHUB_REPOSITORY/deployments?per_page=5" --jq '.[] | [.environment,.created_at,.sha[0:7]] | join(" | ")' 2>&1 || true
+              for u in "$SITE" "$SITE?c=$RANDOM"; do echo "-- $u"; curl -sS -o /tmp/body -w '%{http_code} %{content_type} %{size_download} bytes\n' "$u" 2>&1; grep -o '<title>[^<]*</title>' /tmp/body | head -1; cmp -s /tmp/body /tmp/site/index.html && echo "same as index.html"; done
+            } >> /tmp/out/result.txt
+            cp /tmp/out/* . && git add -A && git commit -qm "檢查結果" && git push -qf origin site-check
+          }
+          look first
+          sleep 60; look second
+          sleep 60; look third
+      - name: 留一段時間再刪除
+        if: always()
+        run: sleep 900; git push -q origin --delete site-check || true
