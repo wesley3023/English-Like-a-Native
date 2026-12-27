@@ -17,6 +17,7 @@
 .dailyList{padding-inline-start:1.5rem;display:grid;gap:.8rem}.dailyList li{border-block-end:1px solid var(--line);padding-block-end:.65rem}.dailyList li p{margin-block:.15rem .4rem}.dailyBar{display:flex;gap:.7rem;justify-content:space-between;align-items:center}.daily-run #singleSettings,.daily-run #chunkSettings,.daily-run #roleSettings,.daily-run #roleRetry,.daily-run #roleAlternate,.daily-run #infoSettings{display:none!important}#dailyContinue{margin-block:.2rem .7rem}
 .infoField{display:grid;gap:.22rem;margin-block:.85rem}.infoField label{font-weight:700}.infoField input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:.55rem;min-block-size:44px;inline-size:100%;max-inline-size:20rem;padding:.42rem .6rem}.infoField input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.infoField small{color:var(--muted)}#infoAudioMsg:empty,#infoFeedback:empty{margin:0}
 .reviewBox{border-block-start:1px solid var(--line);padding-block-start:.75rem;margin-block-start:.9rem}.reviewBox summary{font-weight:750;cursor:pointer;min-block-size:44px;align-content:center;color:var(--accent)}.reviewBox h3{margin-block:.85rem .3rem}.reviewWeek{display:grid;grid-template-columns:repeat(auto-fit,minmax(4.1rem,1fr));gap:.38rem;list-style:none;padding:0;margin-block:.5rem .9rem}.reviewWeek li{border:1px solid var(--line);border-radius:.55rem;padding:.36rem;display:grid;justify-items:center;font-size:.84rem;white-space:nowrap}.reviewWeek .reviewComplete{background:var(--soft);border-color:var(--accent);font-weight:700}.reviewMetrics{line-height:1.5}.reviewMetrics dt{font-weight:700;margin-block-start:.45rem}.reviewMetrics dd{margin-inline-start:0;color:var(--muted)}
+.practicalReview{margin-block:.85rem}.practicalReview p{margin-block:.15rem .4rem}.practicalReview label{display:flex;gap:.4rem;align-items:flex-start;min-block-size:44px}.practicalReview input{margin-block-start:.4em;accent-color:var(--accent)}#practicalAnswers{padding-inline-start:1.25rem}#practicalSelf{min-inline-size:0;border:1px solid var(--line);border-radius:.7rem;padding-inline:.85rem;margin-block:.85rem}#practicalMessage:empty,#practicalLast:empty{margin:0}
 </style>
 </head>
 <body>
@@ -25,7 +26,7 @@
 <p class="eyebrow">為中文母語成人設計</p>
 <h1>成人情境英語</h1>
 <p class="lede">不只說出第一句，也練習聽懂對方、確認重點，再把事情說完。想單練一句話或複習錯題，可以切換模式。不知道從哪裡開始，就選「今日練習」。想練沒預料到的回覆，試試「臨場應變」。</p>
-<nav class="actions mode" aria-label="練習模式"><button type="button" id="modeDaily" aria-controls="dailyHome" aria-pressed="false">今日練習</button><button type="button" id="modeRole" aria-controls="rolePractice" aria-pressed="true">情境對話</button><button type="button" id="modeSingle" aria-controls="singleSettings singlePractice" aria-pressed="false">單句／錯題複習</button><button type="button" id="modeChunks" aria-controls="chunkPractice" aria-pressed="false">實用片語</button><button id="modeInfo" type="button" aria-controls="infoPractice" aria-pressed="false">關鍵聽力</button></nav>
+<nav class="actions mode" aria-label="練習模式"><button type="button" id="modeDaily" aria-controls="dailyHome" aria-pressed="false">今日練習</button><button type="button" id="modeRole" aria-controls="rolePractice" aria-pressed="true">情境對話</button><button type="button" id="modeSingle" aria-controls="singleSettings singlePractice" aria-pressed="false">單句／錯題複習</button><button type="button" id="modeChunks" aria-controls="chunkPractice" aria-pressed="false">實用片語</button><button id="modeInfo" type="button" aria-controls="infoPractice" aria-pressed="false">關鍵聽力</button><button id="modePractical" type="button" aria-controls="practicalPractice" aria-pressed="false">實戰檢核</button></nav>
 <section id="dailyHome" class="panel" aria-labelledby="dailyTitle" hidden>
  <div class="topline"><span id="dailyProgress" class="chip"></span><span id="dailyDate" class="quiet"></span></div>
  <h2 id="dailyTitle" tabindex="-1">今天練什麼？</h2>
@@ -97,6 +98,29 @@
   <p id="infoTranscript" class="chunkCard" lang="en" hidden></p><p id="infoAudioMsg" class="quiet" role="status"></p>
   <form id="infoForm" novalidate><div id="infoFields"></div><button id="infoSubmit" type="submit" class="primary">核對答案</button></form>
   <div id="infoFeedback" class="quiet" role="status"></div><button id="infoNext" type="button" class="primary" hidden>下一題</button>
+ </div>
+</section>
+<section id="practicalPractice" aria-labelledby="practicalTitle" hidden>
+ <div class="panel">
+  <div class="topline"><span class="chip">不給選項・口說自評</span><span id="practicalPosition" class="quiet"></span></div>
+  <h2 id="practicalTitle" tabindex="-1">日常實戰檢核</h2>
+  <p id="practicalContext" class="quiet">先聽懂兩個重點，再開口追問，最後確認下一步。每次的時間、地點或細節可能不同。</p>
+  <p id="practicalLast" class="quiet"></p>
+  <button id="practicalStart" type="button" class="primary">開始檢核</button>
+  <div id="practicalRound" hidden>
+   <p id="practicalTask"></p>
+   <div class="actions"><button id="practicalListen" type="button">聽對方說</button><button id="practicalText" type="button" aria-controls="practicalTranscript" aria-expanded="false">改用文字（輔助）</button></div>
+   <p id="practicalTranscript" class="chunkCard" lang="en" hidden></p>
+   <p id="practicalMessage" class="quiet" role="status"></p>
+   <form id="practicalForm" novalidate hidden><div id="practicalFields"></div><button type="submit" class="primary">送出填答</button></form>
+   <div id="practicalSpeak" class="actions" hidden><button id="practicalSaid" type="button" class="primary">我說完了</button><button id="practicalSkip" type="button">我還沒想到</button></div>
+  </div>
+  <div id="practicalResult" hidden>
+   <p id="practicalScore" class="chip"></p><ul id="practicalAnswers"></ul><p id="practicalSupport" class="quiet"></p><details id="practicalReviewText"><summary>查看本次英文逐字稿</summary><ol id="practicalLines" lang="en"></ol></details>
+   <fieldset id="practicalSelf"><legend>口說自我核對（不錄音、不自動評分）</legend><div id="practicalModels"></div></fieldset>
+   <p id="practicalAdvice" class="quiet" role="status"></p>
+   <div class="actions"><button id="practicalSave" type="button" class="primary">記下本次結果</button><button id="practicalAgain" type="button">換一題再試</button></div>
+  </div>
  </div>
 </section>
 <p id="storageNote" class="quiet">不用登入或開麥克風。答題進度只留在本瀏覽器，不會跨裝置同步。朗讀由瀏覽器提供；部分語音需要網路。</p>
@@ -413,10 +437,10 @@ function advanceRole(){
  renderRole();
 }
 function changeMode(mode,focus=true){
- const role=mode==='role', single=mode==='single', chunk=mode==='chunks', today=mode==='daily', info=mode==='info';
- chunkPhase++;infoPhase++;roleClearAudio();show('infoPractice',info);$('modeInfo').setAttribute('aria-pressed',String(info));show('rolePractice',role);show('singleSettings',single);show('singlePractice',single);show('chunkPractice',chunk);show('dailyHome',today);$('modeDaily').setAttribute('aria-pressed',String(today));if(today)renderDaily();
+ const role=mode==='role', single=mode==='single', chunk=mode==='chunks', today=mode==='daily', info=mode==='info', practical=mode==='practical';
+ chunkPhase++;infoPhase++;practicalToken++;roleClearAudio();show('practicalPractice',practical);$('modePractical').setAttribute('aria-pressed',String(practical));show('infoPractice',info);$('modeInfo').setAttribute('aria-pressed',String(info));show('rolePractice',role);show('singleSettings',single);show('singlePractice',single);show('chunkPractice',chunk);show('dailyHome',today);$('modeDaily').setAttribute('aria-pressed',String(today));if(today)renderDaily();
  $('modeRole').setAttribute('aria-pressed',String(role));$('modeSingle').setAttribute('aria-pressed',String(single));$('modeChunks').setAttribute('aria-pressed',String(chunk));
- if(focus){$(today?'dailyTitle':info?'infoTopic':role?'roleTopic':single?'topic':'chunkTopic').focus();if(info){if($('infoTopic').value==='retry')infoStart(false);else infoTotals();}if(single)counts();if(chunk){if($('chunkTopic').value==='due')chunkStart(false);else chunkTotals();}}
+ if(focus){$(today?'dailyTitle':practical?'practicalTitle':info?'infoTopic':role?'roleTopic':single?'topic':'chunkTopic').focus();if(info){if($('infoTopic').value==='retry')infoStart(false);else infoTotals();}if(single)counts();if(chunk){if($('chunkTopic').value==='due')chunkStart(false);else chunkTotals();}}
 }
 roleTopics();
 $('roleTopic').addEventListener('change',()=>{sceneIndex=Number($('roleTopic').value);if(adaptive)branchIndex=pickBranch();startRole();});
@@ -798,6 +822,137 @@ $('reviewAction').addEventListener('click',()=>{
  }else setChallenge(true);
 });
 $('dailyReview').addEventListener('toggle',()=>{if($('dailyReview').open)renderReview();});
+const practicalScenarios=[
+ ['pickup','取貨通知','店家通知你前往取貨。聽清楚訂單和時間，再問從哪個入口進去。',[
+  ['5826','five eight two six','5:40','five forty','east'],['7430','seven four three zero','6:15','six fifteen','west'],['3061','three zero six one','4:50','four fifty','north']
+ ], ([code,spokenCode,time,spokenTime,entrance])=>({
+  lines:[`Your order, number ${spokenCode}, is ready. The pickup desk closes at ${spokenTime} this afternoon.`, 'You can pick it up at the store, but please use a side entrance.', `Use the ${entrance} entrance. Show your order number when you get to the desk.`],
+  fields:[['訂單號碼','digits',code],['取貨櫃檯關閉時間（下午）','clock',time]],
+  tasks:['聽取貨通知，填出訂單號碼與取貨櫃檯關閉時間。','店員沒有說清楚入口。用英文問是哪一個入口。','聽完補充，重述要走哪個入口、到櫃檯要出示什麼。'],
+  models:['Which entrance should I use?',`So I’ll use the ${entrance} entrance and show my order number at the desk.`],
+  checks:['有問清楚要走哪個入口。',`有說要走 ${entrance} entrance，並出示訂單號碼。`]
+ })],
+ ['bus','長途客運通知','你要搭長途客運。先確認時間和座位，再問從哪個候車閘口上車。',[
+  ['8:20','eight twenty','16','sixteen','5','five'],['10:40','ten forty','28','twenty-eight','9','nine'],['7:50','seven fifty','13','thirteen','14','fourteen']
+ ], ([time,spokenTime,seat,spokenSeat,gate,spokenGate])=>({
+  lines:[`Your bus leaves at ${spokenTime} tomorrow morning. Your seat number is ${spokenSeat}.`,'We’ve changed the gate for this bus. Please don’t use the one on your ticket.',`Your bus now leaves from gate ${spokenGate}. Please be there ten minutes early with your ticket.`],
+  fields:[['發車時間（上午）','clock',time],['座位號碼','number',seat]],
+  tasks:['聽通知，填出發車時間與座位號碼。','閘口有變。用英文問現在要去哪個閘口上車。','聽完新指示，重述閘口、提早多久到和要帶的東西。'],
+  models:['Which gate should I go to now?',`Got it. I’ll be at gate ${spokenGate} ten minutes early with my ticket.`],
+  checks:['有問更換後的上車閘口。',`有說第 ${gate} 號閘口、提前十分鐘、帶車票。`]
+ })],
+ ['repair','到府維修回電','維修人員要上門。先聽好時間和案件號碼，再確認在哪裡碰面。',[
+  ['2:15','two fifteen','4108','four one zero eight','the main lobby'],['4:05','four oh five','2603','two six zero three','the front desk'],['3:50','three fifty','7194','seven one nine four','the north entrance']
+ ], ([time,spokenTime,code,spokenCode,meeting])=>({
+  lines:[`The technician can come at ${spokenTime} tomorrow afternoon. Your service reference number is ${spokenCode}.`,'The technician will need you to meet them when they arrive.',`Please meet the technician at ${meeting} and have your booking confirmation ready.`],
+  fields:[['維修人員到訪時間（下午）','clock',time],['案件號碼','digits',code]],
+  tasks:['聽回電內容，填出到訪時間與案件號碼。','對方沒說碰面地點。用英文問應該在哪裡等。','聽完補充，重述碰面地點與要準備的東西。'],
+  models:['Where should I meet the technician?',`I’ll meet the technician at ${meeting} and have my booking confirmation ready.`],
+  checks:['有問在哪裡跟維修人員會合。',`有說會在 ${meeting} 碰面，並準備預約確認。`]
+ })]
+];
+const PRACTICAL_KEY='english-like-a-native:practical-check-v1';
+const practicalIds=practicalScenarios.flatMap(([id,,,choices],sceneNo)=>choices.map((_,i)=>({id:`${id}-${i+1}`,sceneNo,i})));
+let practicalPrevious=null, practicalLastId='', practiceBag=[], practicalRun=null, practicalPhase=0, practicalToken=0;
+try {
+ const saved=JSON.parse(localStorage.getItem(PRACTICAL_KEY)||'null');
+ if(saved&&practicalIds.some(r=>r.id===saved.id)){
+  practicalLastId=saved.id;
+  if(Number.isInteger(saved.correct)&&saved.correct>=0&&saved.correct<=2&&typeof saved.text==='boolean'&&Array.isArray(saved.self)&&saved.self.length===2&&saved.self.every(x=>typeof x==='boolean'))practicalPrevious=saved;
+ }
+}catch(e){storage=false;saveNote();}
+function showPracticalLast(){
+ const r=practicalPrevious;
+ txt('practicalLast',r?`上一次：聽力${r.text?'文字輔助核對':'純聽答對'} ${r.correct}／2 項；口說自評達成 ${r.self.filter(Boolean).length}／2 項。`:'');
+}
+function practiceChoose(){
+ if(!practiceBag.length){
+  practiceBag=shuffle(practicalIds);
+  if(practiceBag[0].id===practicalLastId)practiceBag.push(practiceBag.shift());
+ }
+ const next=practiceBag.shift();practicalLastId=next.id;return next;
+}
+function practicalNew(){
+ const {id,sceneNo,i}=practiceChoose();const [_,label,context,choices,make]=practicalScenarios[sceneNo];
+ practicalRun={id,label,context,...make(choices[i]),text:[false,false,false],heard:[false,false,false],said:[false,false],answers:[]};
+ practicalPhase=0;practicalRender();
+}
+function practicalResetAudio(){practicalToken++;stopSpeech();txt('practicalMessage','');}
+function practicalRender(){
+ practicalResetAudio();const r=practicalRun, phase=practicalPhase;
+ show('practicalLast',false);show('practicalStart',false);show('practicalRound',phase<3);show('practicalResult',phase===3);
+ txt('practicalTitle',phase===3?'實戰檢核結果':r.label);txt('practicalContext',phase===3?r.label:r.context);
+ txt('practicalPosition',phase===3?'已完成':`第 ${phase+1}／3 回合`);
+ if(phase===3){practicalSummary();$('practicalTitle').focus();return;}
+ txt('practicalTask',r.tasks[phase]);txt('practicalTranscript',r.lines[phase]);show('practicalTranscript',false);$('practicalText').setAttribute('aria-expanded','false');txt('practicalText','改用文字（輔助）');
+ show('practicalListen',hasSpeech);txt('practicalListen','聽對方說');
+ if(!hasSpeech)txt('practicalMessage','這個瀏覽器無法朗讀。可以改用文字，結果不列為純聽。');
+ show('practicalForm',phase===0);show('practicalSpeak',phase!==0);
+ const fieldBox=$('practicalFields');fieldBox.replaceChildren();
+ if(phase===0)for(const [i,[name,type]] of r.fields.entries()){
+  const wrap=document.createElement('div'),label=document.createElement('label'),input=document.createElement('input'),hint=document.createElement('small');
+  wrap.className='infoField';label.textContent=name;input.id=`practicalInput${i}`;label.htmlFor=input.id;input.inputMode=type==='clock'?'text':'numeric';input.autocomplete='off';input.maxLength=32;
+  hint.id=`practicalHint${i}`;input.setAttribute('aria-describedby',hint.id);hint.textContent=type==='clock'?'用小時:分鐘，例如 4:20；沒聽到可以留白。':'請用數字；沒聽到可以留白。';wrap.append(label,input,hint);fieldBox.append(wrap);
+ }
+ $('practicalTitle').focus();
+}
+function practicalPlay(){
+ if(!hasSpeech||!practicalRun||practicalPhase>=3)return;
+ practicalResetAudio();const token=practicalToken,phase=practicalPhase;
+ const u=new SpeechSynthesisUtterance(practicalRun.lines[phase]);u.lang='en-US';u.rate=1;
+ const voice=synth.getVoices().find(v=>v.localService&&v.lang.toLowerCase()==='en-us');if(voice)u.voice=voice;
+ u.onend=()=>{if(token===practicalToken){practicalRun.heard[phase]=true;txt('practicalListen','再聽一次');}};
+ u.onerror=e=>{if(token===practicalToken&&!['canceled','interrupted'].includes(e.error))txt('practicalMessage','目前無法朗讀，可改用文字輔助。');};synth.speak(u);
+}
+function practicalReady(){
+ if(practicalRun.heard[practicalPhase]||practicalRun.text[practicalPhase])return true;
+ txt('practicalMessage','請先聽完整段語音，或改用文字輔助。');$(hasSpeech?'practicalListen':'practicalText').focus();return false;
+}
+function practicalSummary(){
+ const r=practicalRun;
+ const results=r.fields.map(([label,type,expected],i)=>({label,expected,entered:r.answers[i],ok:infoNormalize(expected,type,label)===infoNormalize(r.answers[i],type,label)}));
+ const correct=results.filter(a=>a.ok).length;const text=r.text[0];r.correct=correct;
+ txt('practicalScore',`${text?'文字輔助核對':'純聽答對'} ${correct}／${results.length} 項`);
+ const box=$('practicalAnswers');box.replaceChildren();
+ for(const a of results){const li=document.createElement('li');li.textContent=`${a.ok?'答對':'再留意'}｜${a.label}：${a.expected}（你填：${a.entered||'未填'}）`;box.append(li);}
+ txt('practicalSupport',r.text.some(Boolean)?'這次有使用文字輔助。它可以幫助練習，但不代表全部內容都是聽懂的。':'本次未使用文字輔助。');
+ $('practicalReviewText').open=false;const transcripts=$('practicalLines');transcripts.replaceChildren();for(const text of r.lines){const li=document.createElement('li');li.textContent=text;transcripts.append(li);}
+ const models=$('practicalModels');models.replaceChildren();
+ for(const [i,en] of r.models.entries()){
+  const container=document.createElement('div'), title=document.createElement('strong'), example=document.createElement('p'), label=document.createElement('label'), cb=document.createElement('input');
+  container.className='practicalReview';title.textContent=i===0?'追問':'確認下一步';example.lang='en';example.textContent=en;
+  cb.type='checkbox';cb.id=`practicalSelf${i}`;cb.disabled=!r.said[i];label.append(cb,` ${r.checks[i]}${r.said[i]?'':'（本回合未開口）'}`);
+  container.append(title,example,label);models.append(container);
+ }
+ txt('practicalAdvice','只有意思相同才勾選，不必跟示範說得一模一樣。');show('practicalSave',true);
+}
+$('practicalStart').addEventListener('click',practicalNew);$('practicalAgain').addEventListener('click',practicalNew);
+$('practicalListen').addEventListener('click',practicalPlay);
+$('practicalText').addEventListener('click',()=>{
+ if(!practicalRun||practicalPhase>=3)return;
+ const open=$('practicalTranscript').hidden;show('practicalTranscript',open);$('practicalText').setAttribute('aria-expanded',String(open));txt('practicalText',open?'隱藏輔助文字':'改用文字（輔助）');
+ if(open){practicalRun.text[practicalPhase]=true;txt('practicalMessage','本回合會標記為使用文字輔助。');}
+});
+$('practicalForm').addEventListener('submit',e=>{
+ e.preventDefault();if(!practicalRun||practicalPhase!==0||!practicalReady())return;
+ practicalRun.answers=[...$('practicalFields').querySelectorAll('input')].map(x=>x.value.trim());practicalPhase++;practicalRender();
+});
+function practicalSpeakDone(said){
+ if(!practicalRun||practicalPhase<1||practicalPhase>2||!practicalReady())return;
+ practicalRun.said[practicalPhase-1]=said;practicalPhase++;practicalRender();
+}
+$('practicalSaid').addEventListener('click',()=>practicalSpeakDone(true));$('practicalSkip').addEventListener('click',()=>practicalSpeakDone(false));
+$('practicalSave').addEventListener('click',()=>{
+ const r=practicalRun;if(!r||practicalPhase!==3)return;
+ const self=[0,1].map(i=>$(`practicalSelf${i}`).checked&&!$(`practicalSelf${i}`).disabled);
+ practicalPrevious={id:r.id,correct:r.correct,text:r.text[0],self};
+ try{localStorage.setItem(PRACTICAL_KEY,JSON.stringify(practicalPrevious));}catch(e){storage=false;saveNote();}
+ showPracticalLast();
+ const advice=r.correct<2?'先到「關鍵聽力」練填時間、號碼或地點。':!self[0]?`先練問清楚缺少的資訊，例如 ${r.models[0]}`:!self[1]?'再練把地點、時間和下一步用自己的話確認一次。':r.text.some(Boolean)?'換一題，試著不開輔助文字完成。':'換成真人和陌生情境再試一次。';
+ txt('practicalAdvice',`已記下本次結果。下一步：${advice}`);
+});
+$('modePractical').addEventListener('click',()=>leaveDaily('practical'));
+showPracticalLast();
 startRole(false);changeMode('role',false);
 </script>
 </body>
