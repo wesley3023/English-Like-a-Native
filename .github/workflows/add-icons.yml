@@ -1,4 +1,4 @@
-# 暫時用的檢查，做完就刪除。等新版本上線後，用 Safari 的引擎把八個地方走一遍、試離線和離開再回來，再用模擬的 iPhone 測按鈕、聲音和離線。
+# 暫時用的檢查，做完就刪除。用模擬的 iPhone 測聲音、離開再回來、橫放和離線，隨時存下結果；也看上次為什麼中途停掉。
 name: 檢查網站
 on:
   push:
@@ -6,251 +6,131 @@ on:
     paths: [".github/workflows/add-icons.yml"]
 permissions:
   contents: write
+  actions: read
+  checks: read
 env:
   SITE: https://wesley3023.github.io/English-Like-a-Native/
 jobs:
-  walk:
-    name: Safari 的引擎
+  why:
+    name: 上次為什麼停
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 15
+    env:
+      BRANCH: site-check-why
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          path: give
+      - name: 準備存結果的地方
+        run: |
+          cd give && git config user.name check && git config user.email check@users.noreply.github.com
+          git switch -q --orphan "$BRANCH"
+          mkdir -p /tmp/out
+      - name: 讀上次的紀錄
+        run: |
+          cd /tmp/out; R="repos/$GITHUB_REPOSITORY"
+          gh api "$R/actions/runs?per_page=30" --jq '.workflow_runs[] | [(.id | tostring), .name, .head_sha[0:7], .status, (.conclusion // "-"), .created_at, .updated_at] | join(" | ")' > runs.txt 2>&1 || true
+          id=$(gh api "$R/actions/runs?head_sha=49bf453b78296a4df6a82bd240f9ea0ad91154b0&per_page=20" --jq '[.workflow_runs[] | select(.name == "檢查網站")][0].id')
+          echo "run $id" > why.txt
+          gh api "$R/actions/runs/$id/jobs?per_page=20" > /tmp/jobs.json
+          jq -r '.jobs[] | "\(.name) | \(.status) | \(.conclusion) | \(.started_at) -> \(.completed_at) | runner \(.runner_name)", (.steps[]? | "   \(.name) | \(.status) | \(.conclusion) | \(.started_at) -> \(.completed_at)")' /tmp/jobs.json >> why.txt
+          for j in $(jq -r '.jobs[] | select(.name | test("iPhone")) | .id' /tmp/jobs.json); do
+            echo "== notes" >> why.txt
+            gh api "$R/check-runs/$j/annotations" --jq '.[] | "\(.annotation_level): \(.title // "") \(.message // "")"' >> why.txt 2>&1 || true
+            gh api "$R/actions/jobs/$j/logs" > /tmp/log.txt 2> /tmp/logerr.txt || cat /tmp/logerr.txt >> why.txt
+            sed -E 's/^[^ ]{20,40}Z //' /tmp/log.txt | cut -c1-500 | tail -n 260 > log.txt
+          done
+          for f in index.html adult.html; do
+            curl -sS -o /tmp/live.html "$SITE$f?c=$RANDOM" && { cmp -s /tmp/live.html "$GITHUB_WORKSPACE/$f" && echo "$f online is the same file" || echo "$f online is different"; } >> why.txt
+          done
+      - name: 寫出結果
+        if: always()
+        run: |
+          rm -f give/.git/index.lock
+          cd give && cp /tmp/out/* . && date -u > done.txt && git add -A && git commit -qm "檢查結果" && git push -qf origin "HEAD:refs/heads/$BRANCH"
+  stores:
+    name: 別的網站的離線資料
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BRANCH: site-check-stores
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          path: give
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           package-manager-cache: false
-      - name: 等新版本上線
+      - name: 準備存結果的地方
         run: |
-          mkdir -p /tmp/out && cp index.html /tmp/want.html
-          for i in $(seq 1 45); do
-            code=$(curl -sS -o /tmp/live.html -w '%{http_code}' "$SITE?c=$i$RANDOM" || true)
-            if [ "$code" = 200 ] && cmp -s /tmp/live.html /tmp/want.html; then echo "new version live after try $i" >> /tmp/out/site.txt; break; fi
-            sleep 10
-          done
-          echo "last code $code, same file: $(cmp -s /tmp/live.html /tmp/want.html && echo yes || echo no)" >> /tmp/out/site.txt
+          cd give && git config user.name check && git config user.email check@users.noreply.github.com
+          git switch -q --orphan "$BRANCH"
+          mkdir -p /tmp/out
       - name: 準備
         run: |
-          mkdir -p /tmp/t && cd /tmp/t && npm init -y > /dev/null && npm install --no-audit --no-fund playwright esbuild > /dev/null
-          npx playwright install --with-deps webkit > /tmp/install.txt 2>&1 || tail -5 /tmp/install.txt >> /tmp/out/site.txt
-          echo 'export { SCENES } from "@/content/index";' > entry.ts
-          npx esbuild entry.ts --bundle --platform=node --format=cjs --alias:@="$GITHUB_WORKSPACE/source/src" --outfile=content.cjs --log-level=warning
-          cat > away.cjs <<'EOF'
-          // 沒有網路、網路很慢、有新版本時，Safari 的引擎會怎麼做。伺服器在這台電腦上，可以隨時關掉。
-          const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto"); const pw = require(process.env.PW || "playwright");
-          const ROOT = process.env.ROOT || process.env.GITHUB_WORKSPACE, OUT = process.env.OUT || "/tmp/out"; let mark = "", down = false, slow = 0; const say = (...a) => fs.appendFileSync(OUT + "/away.txt", a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ") + "\n");
-          const KIND = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".webmanifest": "application/manifest+json", ".png": "image/png" };
-          const server = http.createServer(async (q, r) => {
-            const u = new URL(q.url, "http://x"); if (down) { q.socket.destroy(); return; } if (slow) await new Promise((k) => setTimeout(k, slow));
-            if (u.pathname.startsWith("/other/")) { r.writeHead(200, { "content-type": "text/html" }); r.end("<h1>other site</h1>"); return; }
-            const f = path.join(ROOT, u.pathname.replace("/English-Like-a-Native/", "") || "index.html"); if (!u.pathname.startsWith("/English-Like-a-Native/") || !fs.existsSync(f)) { r.writeHead(404); r.end("no"); return; }
-            let b = fs.readFileSync(f); if (f.endsWith("index.html") && mark) b = Buffer.from(b.toString().replace("<title>像母語者一樣學英語</title>", `<title>${mark}</title>`)); const tag = '"' + crypto.createHash("md5").update(b).digest("hex") + '"'; const h = { "cache-control": "max-age=600", etag: tag, "content-type": KIND[path.extname(f)] || "text/plain" };
-            if (q.headers["if-none-match"] === tag) { r.writeHead(304, h); r.end(); return; } r.writeHead(200, h); r.end(b);
-          });
+          mkdir -p /tmp/t && cd /tmp/t && npm init -y > /dev/null && npm install --no-audit --no-fund playwright > /dev/null
+          npx playwright install --with-deps webkit > /tmp/install.txt 2>&1 || tail -5 /tmp/install.txt >> /tmp/out/stores.txt
+          cat > stores.cjs <<'EOF'
+          // 同一個網址底下另一個網站存的離線資料，會不會因為這個工具而不見？一步一步看，也看完全沒有這個工具時的情況。
+          const http = require("http"), fs = require("fs"), path = require("path"); const pw = require(process.env.PW || "playwright");
+          const ROOT = process.env.ROOT || process.env.GITHUB_WORKSPACE, OUT = process.env.OUT || "/tmp/out"; const say = (...a) => fs.appendFileSync(OUT + "/stores.txt", a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ") + "\n");
+          const KIND = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".webmanifest": "application/manifest+json", ".png": "image/png" }; let down = false;
+          const server = http.createServer((q, r) => { const u = new URL(q.url, "http://x"); if (down) { q.socket.destroy(); return; } if (!u.pathname.startsWith("/English-Like-a-Native/")) { r.writeHead(200, { "content-type": "text/html" }); r.end("<h1>other site</h1>"); return; }
+            const f = path.join(ROOT, u.pathname.replace("/English-Like-a-Native/", "") || "index.html"); if (!fs.existsSync(f)) { r.writeHead(404); r.end("no"); return; } r.writeHead(200, { "content-type": KIND[path.extname(f)] || "text/plain", "cache-control": "max-age=600" }); r.end(fs.readFileSync(f)); });
+          const SITE = "http://127.0.0.1:5398", HOME = SITE + "/English-Like-a-Native/"; const NAME = "english-phrases-500-v9";
+          const put = (p) => p.evaluate(async (n) => { const c = await caches.open(n); await c.put("/other/", new Response("keep me")); }, NAME);
+          const look = (p) => p.evaluate(async (n) => { const names = await caches.keys(); if (!names.includes(n)) return "the whole store is gone; left: " + names.join(","); const r = await (await caches.open(n)).match("/other/"); return r ? await r.text() : "the store is there but empty"; }, NAME);
           (async () => {
-            await new Promise((k) => server.listen(5399, "127.0.0.1", k)); const HOME = "http://127.0.0.1:5399/English-Like-a-Native/", OTHER = "http://127.0.0.1:5399/other/";
-            const b = await pw[process.env.ENGINE || "webkit"].launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {}); const c = await b.newContext({ viewport: { width: 390, height: 700 } }); const p = await c.newPage(); p.setDefaultTimeout(20000); const errors = []; p.on("pageerror", (e) => errors.push(e.message)); p.on("crash", () => say("PAGE CRASHED")); b.on("disconnected", () => say("browser closed"));
-            const part = async (name, work) => { try { say(name + ":", ...[await work()].flat(1)); } catch (e) { say(name + ": FAILED", e.message.split("\n")[0]); } }; const h1 = async () => { await p.waitForSelector("h1"); return [await p.title(), await p.locator("h1").innerText()]; };
-            await part("another site first", async () => { await p.goto(OTHER); return p.evaluate(async () => { const x = await caches.open("english-phrases-500-v9"); await x.put("/other/", new Response("keep me")); return "ok"; }); });
-            await part("stored", async () => { await p.goto(HOME); await h1(); return p.evaluate(async () => { const ready = await Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((k) => setTimeout(() => k(false), 15000))]); return [ready, (await (await caches.open("english-like-a-native")).keys()).length + " files"]; }); });
-            await p.waitForTimeout(800); down = true;
-            await part("no net, reload", async () => { await p.reload(); return h1(); });
-            await part("no net, opened again", async () => { await p.goto(HOME + "?again=1"); return h1(); });
-            await part("no net, a button", async () => { await p.getByRole("button", { name: /換地方/ }).click(); await p.getByRole("dialog").getByRole("button", { name: /^診所/ }).click(); await p.waitForTimeout(300); return p.locator("h1").innerText(); });
-            await part("no net, another site", async () => p.goto(OTHER).then(() => "ANSWERED", () => "left alone")); down = false; mark = "新版本"; await p.waitForTimeout(500);
-            await part("net back with a new version", async () => { await p.goto(HOME); return h1(); });
-            await p.waitForTimeout(500); mark = "慢的版本"; slow = 9000; const t = Date.now(); await part("very slow net", async () => { await p.goto(HOME); return [...(await h1()), `after ${Date.now() - t} ms`]; });
-            await p.waitForTimeout(6500); slow = 0; down = true; await part("the slow one arrived later", async () => { await p.reload(); return h1(); }); down = false;
-            await part("another site's copy", async () => p.evaluate(async () => (await (await caches.open("english-phrases-500-v9")).match("/other/")).text())); say("errors", errors); await b.close(); process.exit(0);
-          })().catch((e) => { say("FAILED", e.message.split("\n").slice(0, 3).join(" | ")); process.exit(1); });
-          EOF
-          cat > walk.cjs <<'EOF'
-          // 在 Safari 的引擎裡，像手指一樣把一個地方的七個步驟走完。用法：node walk.cjs clinic side
-          const pw = require(process.env.PW || "playwright"); const fs = require("fs"); const { SCENES } = require("./content.cjs");
-          const [id, way] = process.argv.slice(2); const OUT = process.env.OUT || "/tmp/out"; const s = SCENES.find((x) => x.id === id); const words = s.things.filter((t) => t.word);
-          const say = (...a) => fs.appendFileSync(`${OUT}/walk-${id}-${way}.txt`, a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ") + "\n");
-          // 代替聲音：每句話很快就說完，才能把所有句子走完。
-          const stub = () => {
-            const said = (window.__said = []); let cur = null, timer = 0;
-            const voices = ["Samantha", "Aaron", "Nicky"].map((name) => ({ name, voiceURI: name, lang: "en-US", localService: true, default: false }));
-            window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; this.rate = 1; this.pitch = 1; } };
-            const synth = {
-              speaking: false, pending: false, getVoices: () => voices, addEventListener() {},
-              speak(u) { cur = u; this.speaking = true; said.push(u.text); setTimeout(() => u.onstart && u.onstart({}), 1); timer = setTimeout(() => { this.speaking = false; if (cur === u) { cur = null; u.onend && u.onend({}); } }, 25); },
-              cancel() { clearTimeout(timer); const u = cur; cur = null; this.speaking = false; if (u) setTimeout(() => u.onerror && u.onerror({ error: "canceled" }), 0); },
-            };
-            Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
-          };
-          (async () => {
-            const t0 = Date.now(); say(`${id} ${way}: started`);
-            const { defaultBrowserType, ...phone } = pw.devices[way === "side" ? "iPhone 15 Pro landscape" : "iPhone 15 Pro"];
-            const b = await pw[process.env.ENGINE || "webkit"].launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-            const c = await b.newContext({ ...phone, locale: "zh-TW", serviceWorkers: "block" }); const p = await c.newPage(); p.setDefaultTimeout(30000);
-            const errors = [], bad = [], done = [];
-            p.on("pageerror", (e) => errors.push(e.message)); p.on("console", (m) => { if (m.type() === "error") errors.push(m.text().slice(0, 200)); });
-            await p.addInitScript(stub); await p.goto(process.env.SITE + "?walk=" + t0); await p.waitForSelector("h1");
-            const btn = (name) => p.getByRole("button", { name }); const head = (name) => p.getByRole("heading", { name });
-            const last = () => p.evaluate(() => [window.__said.length, window.__said.at(-1) || ""]);
-            const pic = async (n) => fs.writeFileSync(`${OUT}/walk-${id}-${way}-${n}.b64`, (await p.screenshot({ type: "jpeg", quality: 60, scale: "css" })).toString("base64"));
-            const fits = async (n) => {
-              const [over, out] = await p.evaluate(() => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll("main button:not(.scene-thing)")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }).map((e) => e.textContent.trim().slice(0, 12))]);
-              if (over > 0 || out.length) bad.push(`${n} is too wide ${over} ${out}`);
-            };
-            const free = (re) => p.waitForFunction((q) => [...document.querySelectorAll("button")].some((x) => new RegExp(q).test(x.textContent) && x.getAttribute("aria-disabled") !== "true"), re, { timeout: 60000 });
-            const freeOr = (re, title) => p.waitForFunction(([q, t]) => [...document.querySelectorAll("button")].some((x) => new RegExp(q).test(x.textContent) && x.getAttribute("aria-disabled") !== "true") || [...document.querySelectorAll("h2")].some((x) => x.textContent.includes(t)), [re, title], { timeout: 60000 });
-            const tapThing = async (t) => {
-              const at = await p.evaluate((t) => {
-                const el = document.querySelector(`[data-thing="${t}"]`); if (!el) return null;
-                const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, hits = [];
-                for (let i = 0; i <= 20; i += 1) for (let j = 0; j <= 20; j += 1) { const x = r.left + (r.width * i) / 20, y = r.top + (r.height * j) / 20; if (document.elementFromPoint(x, y)?.closest("[data-thing]") === el) hits.push([x, y, Math.hypot(x - cx, y - cy)]); }
-                return hits.sort((a, c) => a[2] - c[2])[0];
-              }, t);
-              if (!at) { bad.push(`cannot tap ${t}`); return; }
-              await p.touchscreen.tap(at[0], at[1]);
-            };
-            await p.getByRole("navigation", { name: "地方" }).getByRole("button", { name: /換地方/ }).tap();
-            await p.getByRole("dialog").getByRole("button", { name: new RegExp("^" + s.name) }).tap(); await p.waitForTimeout(400);
-            if (!(await p.locator("h1").innerText()).startsWith(s.name)) throw new Error("not there"); await pic("home");
-            const step = async (name, start, run) => {
-              try { await p.getByRole("navigation", { name: /七個步驟/ }).getByRole("button", { name: new RegExp("^" + name) }).tap(); await btn(start).tap(); await fits(name); await run(); await fits(name + " end"); done.push(name); }
-              catch (e) { bad.push(`${name}: ${e.message.split("\n").slice(0, 3).join(" | ")}`); await pic("stuck-" + name); }
-            };
-            await step("聽", "開始聽", async () => { await head("聽完了").waitFor({ timeout: 90000 }); });
-            await step("做", "開始做", async () => {
-              let key = ""; const end = Date.now() + 120000;
-              while (Date.now() < end && !(await head("都做到了").count())) {
-                const [n, text] = await last(); if (n + text === key) { await p.waitForTimeout(20); continue; } key = n + text;
-                const act = s.acts.find((a) => a.ask === text); const m = /^(?:Where (?:is|are)|Can you find|Show me|I'm looking for|Touch|Which ones? (?:is|are)) (?:the|Ben's) (\w+)/.exec(text);
-                if (act) for (const t of act.taps) { await p.waitForTimeout(380); await tapThing(t); }
-                else if (m) { await p.waitForTimeout(60); await tapThing(words.find((w) => w.word === m[1]).id); }
-              }
-              await head("都做到了").waitFor({ timeout: 5000 });
-            });
-            await step("說", "開始說", async () => { for (let i = 0; i < 16; i += 1) { await free("我說了"); await btn("我說了").tap(); await p.waitForTimeout(60); } await head("說完了").waitFor(); });
-            await step("規律", "開始找規律", async () => {
-              const good = s.patterns.flatMap((x) => x.tests).map((x) => x.options[0]);
-              for (let i = 0; i < 12; i += 1) { await freeOr("第 1 句$", "找到兩個規律"); if (await head("找到兩個規律了").count()) break; const two = await p.evaluate(() => window.__said.slice(-2)); await p.getByRole("button", { name: `第 ${two.findIndex((x) => good.includes(x)) + 1} 句`, exact: true }).tap(); await p.waitForTimeout(250); }
-              await head("找到兩個規律了").waitFor();
-            });
-            await step("聊天", "開始聊天", async () => {
-              const all = Object.values(s.talk.turns).flatMap((x) => x.replies);
-              for (let i = 0; i < 14; i += 1) {
-                await freeOr("說回答", "聊完了"); if (await head("聊完了").count()) break;
-                const n = await btn(/^說回答/).count(); let pick = 0;
-                for (let k = 1; k <= n; k += 1) { await btn(`聽回答 ${k}`).tap(); await p.waitForTimeout(160); const [, t] = await last(); if (!pick && !all.some((x) => x.text === t && x.react)) pick = k; }
-                await btn(`說回答 ${pick || 1}`).tap(); await p.waitForTimeout(700);
-              }
-              await head("聊完了").waitFor();
-            });
-            await step("故事", "開始聽故事", async () => {
-              for (const q of s.story.questions) { await p.waitForFunction((t) => window.__said.at(-1) === t, q.text, { timeout: 90000 }); await p.waitForTimeout(150); await p.getByRole("img", { name: q.pics[0].alt, exact: true }).tap(); }
-              await btn("再聽一次，看著字").tap(); await p.getByText("第 1 件發生的事").waitFor({ timeout: 90000 });
-              for (const g of s.story.pages) { await p.getByRole("img", { name: g.pic.alt, exact: true }).tap(); await p.waitForTimeout(100); }
-              for (let i = 0; i < 5; i += 1) await btn("說好了，下一張").tap(); await btn("說完了").tap(); await head("故事說完了").waitFor();
-            });
-            await step("認字", "開始認字", async () => {
-              for (let i = 0; i < 5; i += 1) { await free("下一個"); await btn("下一個").tap(); await p.waitForTimeout(60); }
-              let seen = "";
-              for (let i = 0; i < 200 && !(await p.getByText("自己讀，選對的圖").count()); i += 1) { const [n, t] = await last(); const m = /^(?:Which one says|Look for) (\w+)/.exec(t); if (m && n + t !== seen) { seen = n + t; await p.waitForTimeout(60); await p.getByRole("button", { name: m[1], exact: true }).tap(); } await p.waitForTimeout(150); }
-              for (const q of s.checks) { await p.getByText(q.text, { exact: true }).waitFor(); await p.waitForTimeout(100); await p.getByRole("img", { name: q.pics[0].alt, exact: true }).tap(); await p.waitForTimeout(700); }
-              await head("認完了").waitFor();
-            });
-            say(`${s.name} ${way}: ${done.length}/7 steps, ${Math.round((Date.now() - t0) / 1000)} s | problems: ${bad.length ? bad.join(" ; ") : "none"} | errors: ${errors.length ? [...new Set(errors)].join(" ; ") : "none"}`);
+            await new Promise((k) => server.listen(5398, "127.0.0.1", k)); const type = pw[process.env.ENGINE || "webkit"]; const opt = process.env.CHROME ? { executablePath: process.env.CHROME } : {};
+            const walk = async (title, page, steps) => { say("-- " + title); await page.goto(SITE + "/other/"); await put(page); say("  right after storing:", await look(page)); for (const [name, go] of steps) { try { await go(page); say("  " + name + ":", await look(page)); } catch (e) { say("  " + name + ": FAILED", e.message.split("\n")[0]); } } };
+            const ready = (p) => p.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((k) => setTimeout(() => k(false), 15000))]));
+            const without = [["reload", (p) => p.reload()], ["another page", (p) => p.goto(SITE + "/plain/")], ["5 s later", (p) => p.waitForTimeout(5000)], ["back again", (p) => p.goto(SITE + "/other/")], ["the net is gone for a moment", async (p) => { down = true; await p.goto(SITE + "/plain/2").catch(() => {}); down = false; await p.waitForTimeout(800); await p.goto(SITE + "/plain/3"); }]];
+            const withIt = [["this tool opened", async (p) => { await p.goto(HOME); await p.waitForSelector("h1"); }], ["this tool stored itself", async (p) => { say("    ready:", await ready(p)); await p.waitForTimeout(800); }], ["reload", async (p) => { await p.reload(); await p.waitForSelector("h1"); }], ["without the net", async (p) => { down = true; await p.reload(); await p.waitForSelector("h1"); down = false; }], ["back at the other site", (p) => p.goto(SITE + "/other/")]];
+            const b = await type.launch(opt);
+            for (const [title, steps] of [["private window, without this tool", without], ["private window, with this tool", withIt]]) { const c = await b.newContext(); await walk(title, await c.newPage(), steps); await c.close(); }
             await b.close();
+            for (const [title, steps] of [["ordinary window, without this tool", without], ["ordinary window, with this tool", withIt]]) { const dir = fs.mkdtempSync("/tmp/profile-"); const c = await type.launchPersistentContext(dir, opt); await walk(title, c.pages()[0] || (await c.newPage()), steps); await c.close(); const again = await type.launchPersistentContext(dir, opt); const p = again.pages()[0] || (await again.newPage()); await p.goto(SITE + "/plain/"); say("  browser closed and opened again:", await look(p)); await again.close(); }
+            say("finished"); process.exit(0);
           })().catch((e) => { say("FAILED", e.message.split("\n").slice(0, 4).join(" | ")); process.exit(1); });
           EOF
-          cat > app.cjs <<'EOF'
-          // 代替聲音，讓測試很快就能走完，並記下每一句。
-          const KEY = "english-like-a-native:records";
-          const voiceStub = (ms) => `
-          (() => {
-            const said = (window.__said = []);
-            const V = (name) => ({ name, lang: "en-US", voiceURI: name, localService: true, default: false });
-            const voices = [V("Microsoft Aria Online (Natural) - English (United States)"), V("Microsoft Guy Online (Natural) - English (United States)"), V("Microsoft Jenny Online (Natural) - English (United States)")];
-            let current = null, timer = 0;
-            class U { constructor(t) { this.text = t; this.rate = 1; this.pitch = 1; } }
-            window.SpeechSynthesisUtterance = U;
-            const synth = {
-              speaking: false, pending: false,
-              getVoices: () => voices, addEventListener() {},
-              speak(u) { current = u; this.speaking = true; said.push({ text: u.text, voice: u.voice && u.voice.name, rate: u.rate, pitch: u.pitch }); window.__now = u.text;
-                setTimeout(() => u.onstart && u.onstart({}), 1);
-                timer = setTimeout(() => { this.speaking = false; if (current === u) { current = null; window.__now = null; u.onend && u.onend({}); } }, ${ms}); },
-              cancel() { clearTimeout(timer); const u = current; current = null; this.speaking = false; window.__now = null; if (u) setTimeout(() => u.onerror && u.onerror({ error: "canceled" }), 0); },
-            };
-            Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
-          })();`;
-          const NAMES = { kitchen: "廚房", living: "客廳", bedroom: "臥室", park: "公園", street: "街上", store: "商店", restaurant: "餐廳", clinic: "診所" };
-          async function goPlace(page, id) {
-            await page.getByRole("navigation", { name: "地方" }).getByRole("button", { name: /換地方/ }).click();
-            await page.getByRole("dialog").getByRole("button", { name: new RegExp("^" + NAMES[id]) }).click();
-            await page.waitForTimeout(120);
-          }
-          module.exports = { voiceStub, KEY, goPlace };
-          EOF
-          cat > leave.cjs <<'EOF'
-          // 手機上離開再回來、播放中再聽一次、螢幕保持亮著。
-          const pw = require(process.env.PW || "playwright"); const fs = require("fs"); const OUT = process.env.OUT || "/tmp/out"; const { voiceStub, KEY, goPlace } = require("./app.cjs"); const { SCENES } = require("./content.cjs"); const kitchen = SCENES[0]; const lines = kitchen.beats.flatMap((b) => b.say);
-          const lamp = () => { window.__lamp = []; let live = 0; const make = () => { const t = new EventTarget(); t.released = false; live += 1; window.__lamp.push("on"); t.release = async () => { if (t.released) return; t.released = true; live -= 1; window.__lamp.push("off"); t.dispatchEvent(new Event("release")); }; window.__drop = () => t.release(); return t; }; Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request: async () => { if (document.visibilityState !== "visible") throw new DOMException("hidden", "NotAllowedError"); return make(); } } }); window.__lit = () => live; };
-          let bad = 0; const check = (name, ok, more = "") => { if (!ok) bad += 1; fs.appendFileSync(OUT + "/leave.txt", [ok ? "ok  " : "BAD ", name, typeof more === "string" ? more : JSON.stringify(more)].join(" ") + "\n"); };
-          (async () => { const b = await pw[process.env.ENGINE || "webkit"].launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
-            const fresh = async ({ touch = true, ms = 500, steps = {}, speed = "normal" } = {}) => { const c = await b.newContext({ viewport: { width: 844, height: 340 }, isMobile: touch, hasTouch: touch, locale: "zh-TW", serviceWorkers: "block", ...(touch ? { userAgent: pw.devices["iPhone 15 Pro"].userAgent } : {}) }); const p = await c.newPage(); p.errors = []; p.on("pageerror", (e) => p.errors.push(e.message)); p.on("console", (m) => { if (m.type() === "error") p.errors.push(m.text()); }); await p.addInitScript(voiceStub(ms)); await p.addInitScript(lamp); await p.addInitScript(([k, st, sp]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, JSON.stringify({ v: 1, words: {}, steps: st, said: {}, lines: 0, scene: "kitchen", voice: "", speed: sp, captions: false })); }, [KEY, steps, speed]); await p.goto(process.env.SITE); await p.waitForSelector("h1"); return p; };
-            const btn = (p, n) => p.getByRole("button", { name: n, exact: true }); const said = (p) => p.evaluate(() => window.__said.map((s) => s.text).filter(Boolean)); const last = async (p) => (await said(p)).at(-1); const rate = (p) => p.evaluate(() => window.__said.at(-1).rate); const now = (p) => p.evaluate(() => window.__now);
-            const see = (p, v) => p.evaluate((v) => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => v }); if (v === "hidden" && window.__drop) window.__drop(); document.dispatchEvent(new Event("visibilitychange")); }, v); const gap = (p) => p.waitForFunction(() => window.__said.length > 2 && !window.__now, null, { polling: 5 }); const talking = (p, n) => p.waitForFunction((n) => window.__said.filter((s) => s.text).length >= n && window.__now, n, { polling: 5 });
-
-            { const p = await fresh(); await btn(p, "開始聽").tap(); await talking(p, 3); await p.waitForTimeout(150); const cut = await last(p); check("screen kept on while listening", (await p.evaluate(() => window.__lit())) === 1); await see(p, "hidden"); await p.waitForTimeout(1600);
-              check("leaving stops the voice", (await last(p)) === cut && !(await now(p)), cut); check("screen may go off", (await p.evaluate(() => window.__lit())) === 0); await see(p, "visible"); await p.waitForTimeout(700); check("back: it waits for a press", (await btn(p, "繼續").count()) === 1 && (await last(p)) === cut); check("waiting does not keep the screen on", (await p.evaluate(() => window.__lit())) === 0); fs.writeFileSync(OUT + "/leave-held.b64", (await p.screenshot({ type: "jpeg", quality: 60, scale: "css" })).toString("base64"));
-              const n = (await said(p)).length; await btn(p, "繼續").tap(); await p.waitForTimeout(250); check("the broken line comes again", (await last(p)) === cut && (await said(p)).length === n + 1); check("screen on again", (await p.evaluate(() => window.__lit())) === 1); await p.waitForTimeout(1300); const all = await said(p); check("then the next one", all[n + 1] === lines[lines.indexOf(cut) + 1], all.slice(n).join(" | ")); check("overlay gone", (await btn(p, "繼續").count()) === 0);
-              await gap(p); const before = await last(p); await see(p, "hidden"); await p.waitForTimeout(900); await see(p, "visible"); await p.waitForTimeout(100); const k = (await said(p)).length; await btn(p, "繼續").tap(); await p.waitForTimeout(1500); const after = (await said(p)).slice(k); check("left between two lines: last one, then the next", after[0] === before && after[1] === lines[lines.indexOf(before) + 1], after.join(" | "));
-              await see(p, "hidden"); await see(p, "visible"); await p.waitForTimeout(100); await btn(p, "暫停").tap(); await p.waitForTimeout(100); check("pause while it waits", (await btn(p, "繼續").count()) === 0 && (await btn(p, "繼續聽").count()) === 1); const q = (await said(p)).length; await p.waitForTimeout(900); check("really quiet", (await said(p)).length === q && (await p.evaluate(() => window.__lit())) === 0); await btn(p, "繼續聽").tap(); await p.waitForTimeout(700); check("goes on after the pause", (await said(p)).length > q); check("no errors", !p.errors.length, p.errors); await p.close(); }
-
-            { const p = await fresh(); await btn(p, "開始聽").tap(); await talking(p, 4); await p.waitForTimeout(120); const line = await last(p), n = (await said(p)).length; await btn(p, "再聽一次").tap(); await p.waitForTimeout(200); let a = await said(p); check("again in the middle of a line", a.length === n + 1 && a.at(-1) === line, line); await p.waitForTimeout(1200); a = await said(p); check("then it goes on", a[n + 1] === lines[lines.indexOf(line) + 1], a.slice(n).join(" | "));
-              await talking(p, a.length + 1); await p.waitForTimeout(100); const slowLine = await last(p); await btn(p, "慢慢說").tap(); await p.waitForTimeout(200); check("slower in the middle", (await last(p)) === slowLine && Math.abs((await rate(p)) - 0.82 * 0.68) < 0.001, String(await rate(p))); await p.waitForTimeout(150); await btn(p, "慢慢說").tap(); await p.waitForTimeout(200); check("twice slower is not slower still", Math.abs((await rate(p)) - 0.82 * 0.68) < 0.001, String(await rate(p))); await p.waitForTimeout(1100); check("next line at the usual speed", Math.abs((await rate(p)) - 0.82) < 0.001, `${await last(p)} ${await rate(p)}`);
-              await gap(p); const g = await last(p), m = (await said(p)).length; await btn(p, "再聽一次").tap(); await p.waitForTimeout(1700); a = (await said(p)).slice(m); check("again between two lines, nothing cut short", a[0] === g && a[1] === lines[lines.indexOf(g) + 1], a.join(" | ")); const t = await p.evaluate(() => window.__said.length); await p.waitForTimeout(100); check("no errors", !p.errors.length, p.errors); await p.close(); }
-
-            { const p = await fresh({ steps: { "kitchen:listen": 1 }, ms: 500 }); await btn(p, "開始做").tap(); await talking(p, 1); await p.waitForTimeout(200); const ask = await last(p); await see(p, "hidden"); await p.waitForTimeout(500); await see(p, "visible"); await p.waitForTimeout(100); await btn(p, "繼續").tap(); await p.waitForTimeout(250); check("做: the question comes again", (await last(p)) === ask, ask); const word = /(\w+)[.?]/.exec(ask.replace(". Do you see it?", ".").replace(". Do you see them?", "."))[1]; await p.waitForTimeout(400); await btn(p, "再聽一次").tap(); await p.waitForTimeout(200); check("做: asked to say it again", (await last(p)) === ask); await p.locator(`[data-thing="${kitchen.things.find((x) => x.word === word).id}"]`).first().tap(); await p.waitForTimeout(350); check("做: an answer cuts the repeat short", !/^(Where|Can you|Show me|I'm looking|Touch|Which)/.test(await last(p)), await last(p));
-              const t0 = Date.now(); await p.waitForFunction((n) => window.__said.length > n + 1, (await said(p)).length, { timeout: 9000 }).catch(() => {}); const next = await last(p); await p.waitForTimeout(6000); await btn(p, "再聽一次").tap(); const r0 = (await said(p)).length; await p.waitForTimeout(6500); check("做: hearing it again starts the countdown over", (await said(p)).length === r0 + 0 || (await said(p)).length === r0, `${next} / ${(await said(p)).length - r0} more`); await p.waitForTimeout(5000); check("做: then the hint comes", (await said(p)).length > r0); check("no errors", !p.errors.length, p.errors); await p.close(); }
-
-            { const steps = {}; for (const s of ["listen", "do", "say", "notice"]) steps["kitchen:" + s] = 1; const p = await fresh({ steps, ms: 200 }); await btn(p, "開始聊天").tap(); await btn(p, "說回答 1").waitFor(); await p.waitForFunction(() => !window.__now); await p.waitForTimeout(400); await see(p, "hidden"); await p.waitForTimeout(300); await see(p, "visible"); await p.waitForTimeout(200); check("聊天: your turn, nothing to press first", (await btn(p, "繼續").count()) === 0); const n = (await said(p)).length; await btn(p, "說回答 1").tap(); await p.waitForTimeout(600); check("聊天: goes on", (await said(p)).length > n); check("no errors", !p.errors.length, p.errors); await p.close(); }
-
-            { const p = await fresh({ touch: false }); await btn(p, "開始聽").click(); await talking(p, 2); await see(p, "hidden"); const n = (await said(p)).length; await p.waitForTimeout(2200); check("on a computer it reads on in the background", (await said(p)).length > n + 1); await see(p, "visible"); await p.waitForTimeout(100); check("and nothing has to be pressed", (await btn(p, "繼續").count()) === 0); await p.close(); }
-
-            { const p = await fresh({ ms: 60 }); await goPlace(p, "living"); await p.getByRole("button", { name: "我的英語" }).tap(); await p.waitForTimeout(300); await see(p, "hidden"); await see(p, "visible"); check("outside a lesson nothing waits", (await btn(p, "繼續").count()) === 0); check("no errors", !p.errors.length, p.errors); await p.close(); }
-            fs.appendFileSync(OUT + "/leave.txt", (bad ? `${bad} PROBLEMS` : "all good") + "\n"); await b.close(); process.exit(bad ? 1 : 0); })().catch((e) => { fs.appendFileSync(OUT + "/leave.txt", "FAILED " + e.message.split("\n").slice(0, 5).join(" | ") + "\n"); process.exit(1); });
-          EOF
-      - name: 沒有網路時
-        run: cd /tmp/t && timeout 300 node away.cjs
-      - name: 離開再回來
-        if: always()
-        run: cd /tmp/t && timeout 300 node leave.cjs
-      - name: 八個地方全部走一遍
-        if: always()
-        run: |
-          cd /tmp/t
-          printf '%s\n' "clinic side" "street up" "kitchen side" "bedroom up" "living side" "park up" "store side" "restaurant up" "clinic up" "street side" "kitchen up" "bedroom side" "living up" "park side" "store up" "restaurant side" | xargs -P 4 -L 1 timeout 540 node walk.cjs || true
-          cat /tmp/out/walk-*.txt > /tmp/walk.txt; rm /tmp/out/walk-*.txt; mv /tmp/walk.txt /tmp/out/walk.txt
+      - name: 一步一步看
+        run: cd /tmp/t && timeout 400 node stores.cjs
       - name: 寫出結果
         if: always()
         run: |
-          git config user.name check && git config user.email check@users.noreply.github.com
-          git switch -q --orphan site-check-walk && cp /tmp/out/* . && date -u > done.txt && git add -A && git commit -qm "檢查結果" && git push -qf origin site-check-walk
+          rm -f give/.git/index.lock
+          cd give && cp /tmp/out/* . && date -u > done.txt && git add -A && git commit -qm "檢查結果" && git push -qf origin "HEAD:refs/heads/$BRANCH"
   phone:
-    name: 模擬的 iPhone
-    runs-on: macos-26
-    timeout-minutes: 50
+    name: 模擬的 iPhone ${{ matrix.ios }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - ios: "26"
+            os: macos-26
+          - ios: "18"
+            os: macos-15
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      BRANCH: site-check-phone-${{ matrix.ios }}
+      IOS: ${{ matrix.ios }}
+      WORDS: '{"fridge":"fridge","milk":"milk","egg":"egg","table":"table","bread":"bread","cup":"cup","bowl":"bowl","spoon":"spoon","apple":"apple","cat":"cat"}'
     steps:
       - uses: actions/checkout@v7
-      - name: 等新版本上線
+      - uses: actions/checkout@v7
+        with:
+          path: give
+      - name: 準備存結果的地方
         run: |
-          mkdir -p /tmp/out && cp index.html /tmp/want.html
-          for i in $(seq 1 45); do
-            code=$(curl -sS -o /tmp/live.html -w '%{http_code}' "$SITE?c=$i$RANDOM" || true)
-            if [ "$code" = 200 ] && cmp -s /tmp/live.html /tmp/want.html; then echo "new version live after try $i" >> /tmp/out/phone.txt; break; fi
-            sleep 10
-          done
-          echo "last code $code, same file: $(cmp -s /tmp/live.html /tmp/want.html && echo yes || echo no)" >> /tmp/out/phone.txt
+          cd give && git config user.name check && git config user.email check@users.noreply.github.com
+          git switch -q --orphan "$BRANCH"
+          mkdir -p /tmp/out
       - name: 用 iPhone 的 Safari 測試
-        env:
-          WORDS: '{"fridge":"fridge","milk":"milk","egg":"egg","table":"table","bread":"bread","cup":"cup","bowl":"bowl","spoon":"spoon","apple":"apple","cat":"cat"}'
         run: |
           cat > /tmp/phone.mjs <<'EOF'
           // 在模擬的 iPhone 上，用一般的 iPhone Safari 測試，像手指一樣按：聲音、點圖、換地方、橫放、沒有網路。
@@ -266,7 +146,8 @@ jobs:
           const osa = (...lines) => run("osascript", lines.flatMap((l) => ["-e", l]), 30000);
           const nap = (ms) => new Promise((k) => setTimeout(k, ms * QUICK));
           const short = (e) => String(e?.message ?? e).split("\n").slice(0, 3).join(" | ").slice(0, 300);
-          const part = async (name, work) => { try { await work(); return true; } catch (e) { say(`${name}: FAILED`, short(e)); return false; } };
+          const began = Date.now(); const clock = () => Math.round((Date.now() - began) / 1000) + " s";
+          const part = async (name, work) => { say(`· ${clock()} ${name}`); try { await work(); return true; } catch (e) { say(`${name}: FAILED`, short(e)); return false; } };
           const again = async (work, times = 3) => { for (let i = 1; ; i += 1) try { return await work(); } catch (e) { if (i === times) throw e; await nap(8000); } };
 
           // ---- 頁面裡的回報程式
@@ -298,8 +179,9 @@ jobs:
               if (u.pathname === "/note") { notes.push([Date.now() - t0, ...JSON.parse(body)]); r.end(); return; }
               if (u.pathname === "/done") { const a = JSON.parse(body); answers.get(a.id)?.(a); r.end(); return; }
               if (u.pathname === "/next") { const me = u.searchParams.get("me"); if (!seen.has(me)) { seen.add(me); current = me; } if (me !== current) { r.writeHead(204); r.end(); return; } waiting?.end(); waiting = r; r.on("close", () => { if (waiting === r) waiting = null; }); give(); return; }
+              if (u.pathname === "/other/") { r.writeHead(200, { "content-type": "text/html; charset=utf-8" }); r.end(`<!doctype html><script>(${spy})()</script><h1>other site</h1>`); return; }
               const f = u.pathname.replace("/English-Like-a-Native/", "") || "index.html"; if (!u.pathname.startsWith("/English-Like-a-Native/") || !/^[\w.-]+$/.test(f) || !fs.existsSync(`${ROOT}/${f}`)) { r.writeHead(404); r.end(); return; }
-              r.writeHead(200, { "content-type": KIND[f.split(".").pop()] || "text/plain", "cache-control": "max-age=600" }); r.end(f === "index.html" ? fs.readFileSync(`${ROOT}/${f}`, "utf8").replace("<head>", () => `<head><script>(${spy})()</script>`) : fs.readFileSync(`${ROOT}/${f}`)); });
+              r.writeHead(200, { "content-type": KIND[f.split(".").pop()] || "text/plain", "cache-control": "max-age=600" }); r.end(f.endsWith(".html") ? fs.readFileSync(`${ROOT}/${f}`, "utf8").replace("<head>", () => `<head><script>(${spy})()</script>`) : fs.readFileSync(`${ROOT}/${f}`)); });
           };
           const open = () => new Promise((k) => { server = http.createServer(answer); server.listen(PORT, k); });
           const close = () => new Promise((k) => { waiting = null; server.close(k); server.closeAllConnections(); });
@@ -309,7 +191,8 @@ jobs:
 
           // ---- 開機，設成中文
           const all = JSON.parse(sim("list", "devices", "available", "--json")).devices;
-          const [system, phones] = Object.entries(all).filter(([k, v]) => k.includes("iOS") && v.some((d) => d.name.startsWith("iPhone"))).sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true })).at(-1);
+          const kinds = Object.entries(all).filter(([k, v]) => k.includes("iOS") && v.some((d) => d.name.startsWith("iPhone"))); const wanted = kinds.filter(([k]) => k.includes(`iOS-${process.env.IOS}-`)); say("systems here:", kinds.map(([k]) => k.split(".").at(-1)).join(" "));
+          const [system, phones] = (wanted.length ? wanted : kinds).sort((a, b) => a[0].localeCompare(b[0], "en", { numeric: true })).at(-1);
           const phone = phones.find((d) => /^iPhone \d+$/.test(d.name)) ?? phones.find((d) => d.name.startsWith("iPhone")); const id = phone.udid; say("phone:", phone.name, system.split(".").at(-1));
           await part("frame", async () => run("defaults", ["write", "com.apple.iphonesimulator", "ShowChrome", "-bool", "false"]));
           sim("boot", id); sim("bootstatus", id, "-b");
@@ -320,9 +203,9 @@ jobs:
 
           // ---- 手指
           await part("finger", async () => { fs.writeFileSync(`${TMP}/tap.swift`, `import CoreGraphics\nimport Foundation\nlet a = CommandLine.arguments.dropFirst().compactMap(Double.init)\nlet p = CGPoint(x: a[0], y: a[1])\nfunc send(_ t: CGEventType) { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap) }\nsend(.mouseMoved); usleep(120000); send(.leftMouseDown); usleep(useconds_t(a[2] * 1000)); send(.leftMouseUp); usleep(60000)\n`); run("swiftc", ["-o", `${TMP}/tap`, `${TMP}/tap.swift`], 240000); });
-          let how = "", off = [0, 62], screen = [402, 874];
+          let how = "", off = [0, 60], screen = [402, 874];
           const front = () => osa('tell application "Simulator" to activate', "delay 0.4", 'tell application "System Events" to tell process "Simulator" to get {position, size} of window 1').match(/-?\d+(\.\d+)?/g).map(Number);
-          let win = [];
+          let win = [], upTop = [0, 60];
           const press = (way, x, y, hold = 70) => { const [wx, wy, w, h] = win, k = w / screen[0], bar = h - screen[1] * k, X = Math.round(wx + (x + off[0]) * k), Y = Math.round(wy + bar + (y + off[1]) * k); if (way === "event") run(`${TMP}/tap`, [X, Y, hold].map(String)); else osa(`tell application "System Events" to click at {${X}, ${Y}}`); };
           /** 先按一下空白的地方，看頁面收到的位置，把差距補回來。 */
           const aim = async (x, y) => { win = front(); for (const way of how ? [how, how, how] : ["event", "event", "script", "script"]) { const from = notes.length; try { press(way, x, y); } catch (e) { say("  finger", way, short(e)); } await nap(1500); const hit = notes.slice(from).find((n) => n[1] === "touch"); if (hit) { how = way; off = [off[0] + x - hit[2], off[1] + y - hit[3]]; return; } win = front(); } throw new Error("the page did not feel a finger; window " + JSON.stringify(win)); };
@@ -334,10 +217,11 @@ jobs:
           const heard = (list) => `spoken ${count1(list, "speak")}, started ${count1(list, "start")}, ended ${count1(list, "end")}, errors ${count1(list, "error")}, word by word ${count1(list, "boundary")}`;
           const alerts = () => ask("return [...document.querySelectorAll('[role=alert]')].map((e) => e.innerText)");
 
-          const ready = await part("open", async () => { await visit(); await until("return !!document.querySelector('h1')", 120000); screen = await ask("return [screen.width, screen.height]"); say("open:", await ask("return [innerWidth, innerHeight, screen.width, screen.height, document.querySelector('h1').innerText, navigator.language, 'finger: ' + matchMedia('(pointer: coarse)').matches, 'can keep the screen on: ' + ('wakeLock' in navigator), navigator.userAgent]")); await shot("1-open"); });
+          await part("another site first", async () => { await again(async () => sim("openurl", id, `http://localhost:${PORT}/other/`)); await until("return location.pathname === '/other/' && !!document.querySelector('h1')", 150000); say("another site stored:", await ask("return caches.open('english-phrases-500-v9').then((c) => c.put('/other/', new Response('keep me'))).then(() => 'yes')")); });
+          const ready = await part("open", async () => { await visit(); await until("return location.pathname !== '/other/' && !!document.querySelector('h1')", 120000); screen = await ask("return [screen.width, screen.height]"); say("open:", await ask("return [innerWidth, innerHeight, screen.width, screen.height, document.querySelector('h1').innerText, navigator.language, 'finger: ' + matchMedia('(pointer: coarse)').matches, 'can keep the screen on: ' + ('wakeLock' in navigator), navigator.userAgent]")); await shot("1-open"); });
           if (ready) {
             await part("voices", async () => { let v = []; for (let i = 0; i < 24 && !v.length; i += 1) { v = await ask("return speechSynthesis.getVoices().map((v) => [v.name, v.voiceURI, v.lang, v.localService])"); await new Promise((k) => setTimeout(k, 500 * QUICK)); } say("voices:", v.length, "| languages:", [...new Set(v.map((x) => x[2]))].slice(0, 40).join(" ")); for (const x of v.filter((x) => /^en/i.test(x[2]))) say("  ", x.join(" | ")); });
-            await part("aim", async () => { await aim(200, (await ask("return innerHeight")) - 60); say("finger:", how, "| page starts at", off.map(Math.round), "| window", win); });
+            await part("aim", async () => { await aim(200, (await ask("return innerHeight")) - 60); upTop = [...off]; say("finger:", how, "| page starts at", off.map(Math.round), "| window", win); });
             await part("listen", async () => { const from = notes.length, at = Date.now() - t0; await go("start", button("開始聽"), `${button("暫停")} || document.querySelector('[role=alert]')`); await nap(4000); await shot("2-listen"); await nap(24000); const list = notes.slice(from); say("listen:", heard(list), "| text instead of sound:", await alerts()); for (const n of list.slice(0, 44)) say("  ", n[0] - at, n.slice(1).join(" / ")); say("  voices now:", await ask("return speechSynthesis.getVoices().length"), "| screen:", list.filter((n) => n[1] === "screen").map((n) => n[2])); });
             await part("slow press", async () => { const on = `${button("字幕")}.getAttribute("aria-pressed")`; const was = await ask(`return ${on}`); const at = await spot(button("字幕")); if (how) { const from = notes.length; press(how, at[0], at[1], 620); await nap(1500); say("slow press: pressed", (await ask(`return ${on}`)) !== was, "| selected words:", await ask("return getSelection().toString()"), "|", notes.slice(from).filter((n) => /touch|click/.test(n[1])).map((n) => n[1]).join(" ")); await shot("3-slow"); if ((await ask(`return ${on}`)) !== was) await go("captions back", button("字幕")); } });
             await part("do", async () => {
@@ -364,13 +248,21 @@ jobs:
             await part("sideways", async () => {
               osa('tell application "Simulator" to activate', "delay 1", 'tell application "System Events" to key code 123 using {command down}'); await nap(6000); const [w, h] = await ask("return [innerWidth, innerHeight]");
               say("sideways:", w + "x" + h, "| too wide:", await ask("return document.documentElement.scrollWidth - innerWidth"), "| start button:", await ask(`const r = ${button("開始聽")}.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom), r.bottom <= innerHeight]`)); await shot("12-side");
-              if (how && w > h) { screen = [874, 402]; off = [(874 - w) / 2, 402 - h]; await aim(w - 90, h - 50); await go("start sideways", button("開始聽"), `${button("暫停")} || document.querySelector('[role=alert]')`); await nap(3000); await shot("13-side-on"); say("  the finger works sideways too"); }
-              osa('tell application "Simulator" to activate', "delay 1", 'tell application "System Events" to key code 124 using {command down}'); await nap(4000); screen = [402, 874]; off = [0, 62];
+              const upright = [screen, off]; if (how && w > h) { const [short1, long1] = [...screen].sort((a, b) => a - b); screen = [long1, short1]; off = [(long1 - w) / 2, short1 - h]; await aim(w - 90, h - 50); await go("start sideways", button("開始聽"), `${button("暫停")} || document.querySelector('[role=alert]')`); await nap(3000); await shot("13-side-on"); say("  the finger works sideways too"); }
+              osa('tell application "Simulator" to activate', "delay 1", 'tell application "System Events" to key code 124 using {command down}'); await nap(4000); [screen, off] = upright;
             });
             await part("without the net", async () => {
               say("stored:", await ask(`return Promise.race([navigator.serviceWorker.ready.then(() => caches.open("english-like-a-native")).then((c) => c.keys()).then((k) => k.length), new Promise((k) => setTimeout(() => k("not ready"), 15000))])`)); await close(); await visit("?again=1"); await nap(14000); await shot("14-offline"); await open();
               await until("return location.search === '?again=1' && !!document.querySelector('h1')", 90000); say("without the net it opened:", await ask("const n = performance.getEntriesByType('navigation')[0]; return [document.querySelector('h1').innerText, 'from the stored copy: ' + (n.workerStart > 0), 'progress kept: ' + !!localStorage.getItem('english-like-a-native:records')]"));
             });
+            await part("adult page", async () => {
+              if (!fs.existsSync(`${ROOT}/adult.html`)) { say("adult page: not here"); return; }
+              await visit("adult.html"); await until("return location.pathname.endsWith('adult.html') && !!document.querySelector('#modeChunks')", 90000); await nap(2500); off = [upTop[0], upTop[1]]; if (how) await aim(200, 40).catch(() => aim(200, 120));
+              say("adult page:", await ask("return [document.querySelector('h1').innerText, innerWidth + 'x' + innerHeight]"), "| too wide:", await ask("return document.documentElement.scrollWidth - innerWidth")); await shot("16-adult");
+              say("  the voice it takes:", await ask("const v = speechSynthesis.getVoices().find((v) => v.localService && v.lang.toLowerCase() === 'en-us'); return v ? [v.name, v.voiceURI] : 'none'"), "| first six en-US voices:", await ask("return speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase() === 'en-us').slice(0, 6).map((v) => v.name)"));
+              const byId = (i) => `document.querySelector("#${i}")`; await go("phrases", byId("modeChunks"), `${byId("chunkPractice")}.hidden === false`); await go("turn the card", byId("chunkReveal"), `${byId("chunkAnswer")}.hidden === false`); const k = notes.length; await go("hear it", byId("chunkSound")); await nap(6000); const l = notes.slice(k); say("  phrase read aloud:", heard(l), "|", l.filter((n) => n[1] === "speak").map((n) => n.slice(2, 5).join(" / ")), "| message:", await ask("return document.querySelector('#chunkAudioMsg').innerText")); await shot("17-adult-card");
+            });
+            await part("another site's copy", async () => say("another site's copy:", await ask("return caches.keys().then((names) => names.includes('english-phrases-500-v9') ? caches.open('english-phrases-500-v9').then((c) => c.match('/other/')).then((r) => (r ? r.text() : 'there but empty')) : 'gone; left: ' + names.join(','))")));
             say("page errors:", notes.filter((n) => n[1] === "ERROR").map((n) => n.slice(2).join(" ")).slice(0, 6));
           }
           // ---- 手指按不到時，改用自動化模式按一次，只看聲音
@@ -381,18 +273,26 @@ jobs:
             await nap(20000); const list = notes.slice(from); say("driver listen:", heard(list), "| text instead of sound:", await alerts()); for (const n of list.slice(0, 30)) say("  ", n.slice(1).join(" / ")); await shot("15-driver"); await wd("DELETE", `/session/${s}`);
           });
           await part("whole screen", async () => { run("screencapture", ["-x", "-t", "jpg", `${TMP}/mac.jpg`]); run("sips", ["-Z", "900", "-s", "formatOptions", "40", `${TMP}/mac.jpg`]); fs.writeFileSync(`${OUT}/phone-mac.b64`, fs.readFileSync(`${TMP}/mac.jpg`).toString("base64")); });
-          say("finished"); process.exit(0);
+          say("finished", clock()); process.exit(0);
+          EOF
+          cat > /tmp/part.sh <<'EOF'
+          # 每分鐘存一次，中途停掉也看得到做到哪裡
+          cd "$GITHUB_WORKSPACE/give" || exit 0
+          while sleep 50; do cp /tmp/out/* . 2> /dev/null; date -u > part.txt; git add -A; git commit -qm "檢查到一半"; git push -qf origin "HEAD:refs/heads/$BRANCH"; done
           EOF
           sudo safaridriver --enable || echo "safaridriver not enabled" >> /tmp/out/phone.txt
+          bash /tmp/part.sh > /tmp/part.log 2>&1 & part=$!
           node /tmp/phone.mjs || echo "stopped early" >> /tmp/out/phone.txt
+          kill $part || true; tail -3 /tmp/part.log
       - name: 寫出結果
         if: always()
         run: |
-          git config user.name check && git config user.email check@users.noreply.github.com
-          git switch -q --orphan site-check-phone && cp /tmp/out/* . && date -u > done.txt && git add -A && git commit -qm "檢查結果" && git push -qf origin site-check-phone
+          sleep 3
+          rm -f give/.git/index.lock
+          cd give && cp /tmp/out/* . && date -u > done.txt && git add -A && git commit -qm "檢查結果" && git push -qf origin "HEAD:refs/heads/$BRANCH"
   clean:
     name: 刪除檢查結果
-    needs: [walk, phone]
+    needs: [why, stores, phone]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -400,5 +300,4 @@ jobs:
       - uses: actions/checkout@v7
       - run: |
           sleep 1200
-          git push -q origin --delete site-check-walk || true
-          git push -q origin --delete site-check-phone || true
+          for b in why stores phone-26 phone-18; do git push -q origin --delete "site-check-$b" || true; done
