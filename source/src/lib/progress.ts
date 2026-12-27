@@ -269,3 +269,8 @@ const SPEED: Record<Speed, number> = { slow: 0.8, normal: 1, native: 1.15 };
 
 /** Speech rate for a step, scaled by the learner's own setting. */
 export const useRate = (base: number): number => useProgress((s) => base * SPEED[s.records.speed]);
+
+const BREATH: Record<Speed, number> = { slow: 2.8, normal: 1.25, native: 0.9 };
+
+/** How much longer or shorter the silence between two sentences is. */
+export const useBreath = (): number => useProgress((s) => BREATH[s.records.speed]);

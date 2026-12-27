@@ -52,7 +52,7 @@ export function WordsPanel() {
           <StorageNote />
           <p className="text-sm text-muted-foreground">每個詞下面四格，由左到右：{STAGES.join("、")}。</p>
           {SCENES.map((scene) => (
-            <section key={scene.id} aria-label={scene.name}>
+            <section key={scene.id} aria-label={scene.name} className="[contain-intrinsic-size:auto_24rem] [content-visibility:auto]">
               <h3 className="mb-2 text-base font-medium">{scene.name}</h3>
               <ul className="grid grid-cols-4 gap-2">
                 {WORDS.filter((w) => w.scene === scene.id).map((w) => {

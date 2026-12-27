@@ -5,6 +5,7 @@ import { BigButton, PictureFrame, StageLayout, StepDone, VoiceTools } from "@/co
 import { sayOnce } from "@/lib/say-once";
 import { Button, Fold } from "@/components/ui";
 import type { Example, Pattern, PatternTest, SceneData } from "@/content/types";
+import { useBegin } from "@/lib/begin";
 import { focusStage } from "@/lib/focus-stage";
 import { countLine, markStep, useRate } from "@/lib/progress";
 import { shuffle, useGate, useScript } from "@/lib/script";
@@ -89,6 +90,8 @@ export function NoticeStep({ scene }: { scene: SceneData }) {
       setDone(true);
     });
   };
+
+  useBegin(start);
 
   const cover = scene.patterns[0].tests[1].pic;
   return (

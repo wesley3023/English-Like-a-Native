@@ -4,15 +4,19 @@ import { SCENES } from "@/content/index";
 import { useProgress } from "@/lib/progress";
 import { STEPS, type StepId } from "@/lib/steps";
 
-export type View = StepId | "again";
+export type View = StepId | "again" | "all";
 export type Panel = "places" | "words" | "settings" | null;
 
 interface UiState {
   scene: BackdropId;
   view: View;
   panel: Panel;
-  openScene: (id: BackdropId) => void;
-  openView: (view: View) => void;
+  /** Start the lesson as soon as it is there. */
+  begin: boolean;
+  openScene: (id: BackdropId, begin?: boolean) => void;
+  openView: (view: View, begin?: boolean) => void;
+  /** The tour has come to another place. */
+  moveTo: (id: BackdropId) => void;
   openPanel: (panel: Panel) => void;
 }
 
@@ -30,18 +34,26 @@ function firstScene(): BackdropId {
   return (inOrder.find((s) => STEPS.some((step) => !steps[`${s.id}:${step.id}`])) ?? inOrder[0]).id;
 }
 
+const remember = (scene: BackdropId) =>
+  useProgress.getState().change((r) => {
+    r.scene = scene;
+  });
+
 const opening = firstScene();
 
 export const useUi = create<UiState>((set) => ({
   scene: opening,
   view: nextStep(opening),
   panel: null,
-  openScene: (scene) => {
-    useProgress.getState().change((r) => {
-      r.scene = scene;
-    });
-    set({ scene, view: nextStep(scene), panel: null });
+  begin: false,
+  openScene: (scene, begin = false) => {
+    remember(scene);
+    set({ scene, view: nextStep(scene), panel: null, begin });
   },
-  openView: (view) => set({ view }),
+  openView: (view, begin = false) => set({ view, panel: null, begin }),
+  moveTo: (scene) => {
+    remember(scene);
+    set({ scene });
+  },
   openPanel: (panel) => set({ panel }),
 }));

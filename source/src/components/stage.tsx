@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
-import { ArrowRight, Captions, CaptionsOff, RotateCcw, Turtle, Volume2, VolumeX, type LucideIcon } from "lucide-react";
+import { ArrowRight, Captions, CaptionsOff, Play, RotateCcw, Turtle, Volume2, VolumeX, type LucideIcon } from "lucide-react";
 import { Button, Fold, LiveStatus } from "@/components/ui";
 import { SCENES, sceneById } from "@/content/index";
 import { dueWords } from "@/lib/due";
-import { useProgress } from "@/lib/progress";
+import { countLine, useProgress } from "@/lib/progress";
 import { sayOnce } from "@/lib/say-once";
-import { useVoice, type Speaker } from "@/lib/speech";
+import { carryOn, sayAgain, useVoice, type Speaker } from "@/lib/speech";
 import { STEPS, stepById } from "@/lib/steps";
 import { useUi } from "@/lib/ui-store";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,8 @@ export function StageLayout({
   status = "",
   below = 22,
   text = 0,
+  title,
+  note,
 }: {
   picture: ReactNode;
   controls: ReactNode;
@@ -25,20 +27,23 @@ export function StageLayout({
   below?: number;
   /** Height in rem of the text inside the picture frame, if there is any. */
   text?: number;
+  /** Instead of the place and the step. */
+  title?: string;
+  note?: ReactNode;
 }) {
   const scene = useUi((s) => s.scene);
   const view = useUi((s) => s.view);
-  const step = view === "again" ? null : stepById(view);
+  const step = view === "again" || view === "all" ? null : stepById(view);
   const due = useProgress((s) => dueWords(s.records, Date.now()).length);
   const speaking = useVoice((s) => s.speaking);
   return (
     <div className="grid gap-x-6 gap-y-3 xl:grid-cols-[minmax(0,1fr)_18rem] xl:grid-rows-[auto_1fr] short:grid-cols-[minmax(0,1fr)_15rem] short:grid-rows-[auto_1fr] short:gap-x-4 short:gap-y-2">
       <header className="flex flex-wrap items-center gap-x-3 xl:col-start-2 xl:pt-1 short:col-start-2">
         <h1 className="text-xl font-semibold xl:text-2xl">
-          {step ? `${sceneById(scene).name}：${step.name}` : "再遇見"}
+          {title ?? (step ? `${sceneById(scene).name}：${step.name}` : "再遇見")}
         </h1>
-        <p className="text-sm text-muted-foreground xl:order-last xl:w-full">
-          {step ? step.age : due > 0 ? `今天有 ${due} 個詞回來` : "今天沒有排到的詞，可以重玩聽懂過的"}
+        <p className="text-sm text-muted-foreground empty:hidden xl:order-last xl:w-full">
+          {note ?? (step ? step.age : due > 0 ? `今天有 ${due} 個詞回來` : "今天沒有排到的詞，可以重玩聽懂過的")}
         </p>
         <Wave on={speaking} />
       </header>
@@ -61,12 +66,20 @@ export function PictureFrame({ children, plain = false, cards = false }: { child
   const captions = useProgress((s) => s.records.captions);
   const silent = useVoice((s) => s.silent);
   const line = useVoice((s) => s.line);
+  const held = useVoice((s) => s.held);
   return (
     <div className="relative overflow-hidden rounded-2xl border bg-card">
       {children}
+      {held && (
+        <div className="absolute inset-0 z-10 grid place-items-center bg-black/50">
+          <BigButton icon={Play} onClick={carryOn}>
+            繼續
+          </BigButton>
+        </div>
+      )}
       {!plain && (captions || silent) && line && (
         <div className={cn("pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-2 sm:p-4 short:p-2", cards && "max-lg:static max-lg:pt-0")}>
-          <p lang="en" className="rounded-lg bg-black/85 px-3 py-1.5 text-center text-base leading-snug text-white sm:text-lg short:px-2 short:py-1 short:text-sm">
+          <p lang="en" className="rounded-lg bg-black/85 px-3 py-1.5 text-center text-base text-balance leading-snug text-white sm:text-lg short:px-2 short:py-1 short:text-sm">
             {line.text}
           </p>
         </div>
@@ -114,13 +127,14 @@ export function BigButton({
 
 /** Hear the last line again, slower, or read it. Always in the same place. */
 export function VoiceTools({ children, progress }: { children?: ReactNode; progress?: { now: number; total: number } }) {
-  const speaking = useVoice((s) => s.speaking);
-  const line = useVoice((s) => s.line);
+  const canRepeat = useVoice((s) => s.line !== null && !s.hearing);
   const silent = useVoice((s) => s.silent);
   const captions = useProgress((s) => s.records.captions);
   const change = useProgress((s) => s.change);
-  const canRepeat = line !== null && !speaking;
-  const again = (factor: number) => canRepeat && sayOnce(line.text, line.who, line.rate * factor);
+  const again = (factor: number) =>
+    void sayAgain(factor).then((extra) => {
+      if (extra) countLine();
+    });
   const tool = "aria-disabled:opacity-50 h-auto min-h-11 flex-1 flex-col gap-1 rounded-xl px-2 py-2 short:px-1 short:py-1 text-xs whitespace-normal has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-5";
   return (
     <div className="flex flex-col gap-4 short:gap-2.5">
@@ -227,11 +241,11 @@ export function StepDone({
         <h2 className="text-lg font-semibold">{step?.done}</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           {next ? (
-            <BigButton icon={ArrowRight} onClick={() => openView(next.id)}>
+            <BigButton icon={ArrowRight} onClick={() => openView(next.id, true)}>
               {`下一步：${next.name}`}
             </BigButton>
           ) : (
-            <BigButton icon={ArrowRight} onClick={() => openScene(nextScene.id)}>
+            <BigButton icon={ArrowRight} onClick={() => openScene(nextScene.id, true)}>
               {`去${nextScene.name}`}
             </BigButton>
           )}

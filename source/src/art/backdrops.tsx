@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { C, E, L, P, R } from "@/art/shapes";
 
 export type BackdropId = "kitchen" | "living" | "bedroom" | "park" | "street" | "store" | "restaurant" | "clinic";
@@ -38,7 +39,7 @@ const house = (x: number, w: number, top: number, wall: string, trim: string) =>
 );
 
 /** Each backdrop fills a 1000 x 640 box. */
-export function Backdrop({ id }: { id: BackdropId }) {
+export const Backdrop = memo(function Backdrop({ id }: { id: BackdropId }) {
   switch (id) {
     case "kitchen":
       return (
@@ -237,4 +238,4 @@ export function Backdrop({ id }: { id: BackdropId }) {
         </>
       );
   }
-}
+});

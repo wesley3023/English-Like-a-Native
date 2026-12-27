@@ -20,6 +20,9 @@ export const APPLE_TOUCH =
   inBrowser &&
   (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)));
 
+/** Used with a finger. On these, the voice stops when the page is left; a computer reads on in the background. */
+export const TOUCH = inBrowser && (APPLE_TOUCH || window.matchMedia("(pointer: coarse)").matches);
+
 /** Opened from the home screen, without the browser around it. */
 export const ON_HOME_SCREEN =
   inBrowser &&

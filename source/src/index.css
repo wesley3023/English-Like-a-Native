@@ -87,10 +87,33 @@
     background-color: var(--background);
     color: var(--foreground);
   }
+  /* A slow press is still a press: it must not select the words on a button, and quick taps must not zoom the page. */
+  button,
+  summary,
+  select,
+  .scene {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  /* The picture answers a tap by itself; no grey square on top. */
+  .scene,
+  .scene * {
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 /* ---------- panel, question, switch ---------- */
 @layer components {
+  .opening {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
   .panel {
     margin: 0 0 0 auto;
     width: 28rem;

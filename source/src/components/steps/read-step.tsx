@@ -7,6 +7,7 @@ import { sayOnce } from "@/lib/say-once";
 import { Button } from "@/components/ui";
 import { wordById } from "@/content/index";
 import type { Family, Pic, SceneData } from "@/content/types";
+import { useBegin } from "@/lib/begin";
 import { focusStage } from "@/lib/focus-stage";
 import { countLine, markRead, markStep, useRate } from "@/lib/progress";
 import { shuffle, useGate, useScript } from "@/lib/script";
@@ -112,6 +113,8 @@ export function ReadStep({ scene }: { scene: SceneData }) {
       setDone(true);
     });
   };
+
+  useBegin(start);
 
   const shown = screen?.kind === "family" ? wordById(screen.family.word) : screen?.kind === "spell" ? wordById(screen.id) : wordById(scene.families[0].word);
   return (

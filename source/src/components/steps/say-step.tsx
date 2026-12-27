@@ -4,6 +4,7 @@ import { SceneView } from "@/components/scene-view";
 import { BigButton, PictureFrame, StageLayout, StepDone, VoiceTools } from "@/components/stage";
 import { TurnButtons } from "@/components/your-turn";
 import type { Patch, SayItem, SceneData } from "@/content/types";
+import { useBegin } from "@/lib/begin";
 import { focusStage } from "@/lib/focus-stage";
 import { mergePatch } from "@/lib/merge-patch";
 import { countLine, markSaid, markStep, useRate } from "@/lib/progress";
@@ -81,6 +82,8 @@ export function SayStep({ scene }: { scene: SceneData }) {
       setDone(true);
     });
   };
+
+  useBegin(start);
 
   const waiting = turn.phase === "ready";
   return (

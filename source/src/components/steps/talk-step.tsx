@@ -7,6 +7,7 @@ import { Button } from "@/components/ui";
 import { TurnButtons } from "@/components/your-turn";
 import { put } from "@/content/pic";
 import type { Pic, Reply, SceneData } from "@/content/types";
+import { useBegin } from "@/lib/begin";
 import { focusStage } from "@/lib/focus-stage";
 import { PEOPLE_NAMES } from "@/lib/phrases";
 import { countLine, markStep, useRate } from "@/lib/progress";
@@ -74,6 +75,8 @@ export function TalkStep({ scene }: { scene: SceneData }) {
       setMode("done");
     });
   };
+
+  useBegin(start);
 
   const pic = useMemo<Pic>(
     () => ({

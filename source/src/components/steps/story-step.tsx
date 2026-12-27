@@ -6,7 +6,8 @@ import { PicView } from "@/components/pic-view";
 import { BigButton, PictureFrame, StageLayout, StepDone, VoiceTools } from "@/components/stage";
 import { sayOnce } from "@/lib/say-once";
 import type { Pic, SceneData } from "@/content/types";
-import { countLine, markStep, useRate } from "@/lib/progress";
+import { useBegin } from "@/lib/begin";
+import { countLine, markStep, useBreath, useRate } from "@/lib/progress";
 import { shuffle, useGate, useScript } from "@/lib/script";
 import { speak, wait } from "@/lib/speech";
 import { stepById } from "@/lib/steps";
@@ -25,6 +26,7 @@ const PARTS: { id: Part; name: string }[] = [
 export function StoryStep({ scene }: { scene: SceneData }) {
   const { story } = scene;
   const rate = useRate(stepById("story").rate);
+  const breath = useBreath();
   const { run, stop } = useScript();
   const picks = useGate<number>();
   const [part, setPart] = useState<Part>("listen");
@@ -45,13 +47,14 @@ export function StoryStep({ scene }: { scene: SceneData }) {
         await wait(600, signal);
         await speak(story.pages[i].text, { rate, signal });
         countLine();
-        await wait(900, signal);
+        await wait(700 * breath, signal);
       }
       setReading(false);
       if (mode === "listen") await askAbout(signal);
       else dealCards();
-    });
+    }, true);
   };
+  useBegin(() => readFrom(0, "listen"));
 
   const askAbout = async (signal: AbortSignal) => {
     setPart("asked");

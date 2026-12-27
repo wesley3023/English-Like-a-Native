@@ -3,6 +3,7 @@ import { Play } from "lucide-react";
 import { SceneView } from "@/components/scene-view";
 import { BigButton, PictureFrame, StageLayout, StepDone, VoiceTools } from "@/components/stage";
 import type { Patch, SceneData } from "@/content/types";
+import { useBegin } from "@/lib/begin";
 import { focusStage } from "@/lib/focus-stage";
 import { mergePatch } from "@/lib/merge-patch";
 import { countLine, markGot, markStep, useRate } from "@/lib/progress";
@@ -134,6 +135,8 @@ export function DoStep({ scene }: { scene: SceneData }) {
       setMode("done");
     });
   };
+
+  useBegin(start);
 
   return (
     <StageLayout

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { TOUCH } from "@/lib/device";
 
 export type Speaker = "main" | "mia" | "ben" | "rosa" | "lee";
 
@@ -20,6 +21,10 @@ interface VoiceState {
   line: Line | null;
   /** Character position being said right now, -1 when quiet. */
   at: number;
+  /** The microphone is open: nothing else may talk now. */
+  hearing: boolean;
+  /** The page was left in the middle of a lesson, which waits until the learner is ready again. */
+  held: boolean;
 }
 
 export const useVoice = create<VoiceState>(() => ({
@@ -29,6 +34,8 @@ export const useVoice = create<VoiceState>(() => ({
   speaking: false,
   line: null,
   at: -1,
+  hearing: false,
+  held: false,
 }));
 
 export const stopError = () => new DOMException("stopped", "AbortError");
@@ -57,6 +64,8 @@ function quality(v: SpeechSynthesisVoice): number {
   if (/premium/i.test(name)) score += 55;
   if (/enhanced/i.test(name)) score += 45;
   if (/google/i.test(name)) score += 30;
+  // An iPhone lists the same voice twice; the smaller copy sounds worse.
+  if (/super-?compact/i.test(name)) score -= 20;
   if (/aria|jenny|ava\b|emma|samantha/i.test(name)) score += 12;
   if (/en[-_]US/i.test(v.lang)) score += 8;
   else if (/en[-_]GB/i.test(v.lang)) score += 5;
@@ -98,7 +107,9 @@ function refreshVoices() {
   const voices = synth
     .getVoices()
     .filter((v) => /^en([-_]|$)/i.test(v.lang) && !NOVELTY.test(label(v)))
-    .sort((a, b) => quality(b) - quality(a));
+    .sort((a, b) => quality(b) - quality(a))
+    // Of two copies of the same voice only the better one is worth showing.
+    .filter((v, i, all) => !/super-?compact/i.test(label(v)) || all.findIndex((w) => w.name === v.name && w.lang === v.lang) === i);
   useVoice.setState({ voices });
 }
 
@@ -162,6 +173,18 @@ function castFor(who: Speaker): { voice?: SpeechSynthesisVoice; pitch: number } 
   return rosa ? { voice: rosa, pitch: 0.96 } : { voice: main, pitch: 0.88 };
 }
 
+/** People with a voice of their own on this device, the main one first. */
+export function narrators(): Speaker[] {
+  const used = new Set([castFor("main").voice]);
+  const others = (["ben", "mia", "lee", "rosa"] as const).filter((who) => {
+    const { voice } = castFor(who);
+    if (!voice || used.has(voice)) return false;
+    used.add(voice);
+    return true;
+  });
+  return ["main", ...others];
+}
+
 // ---------------------------------------------------------------- speaking
 
 let token = 0;
@@ -182,7 +205,7 @@ export function stopSpeaking() {
   useVoice.setState({ speaking: false, at: -1 });
 }
 
-export function wait(ms: number, signal?: AbortSignal): Promise<void> {
+function rest(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
       reject(stopError());
@@ -199,6 +222,93 @@ export function wait(ms: number, signal?: AbortSignal): Promise<void> {
     signal?.addEventListener("abort", onAbort, { once: true });
   });
 }
+
+const over = (what: Promise<unknown>, signal?: AbortSignal): Promise<void> =>
+  new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(stopError());
+      return;
+    }
+    const onAbort = () => reject(stopError());
+    signal?.addEventListener("abort", onAbort, { once: true });
+    void what.finally(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    });
+  });
+
+/** Lines and pauses of a lesson that are going on right now. */
+let going = 0;
+/** The last line, being said again because the learner asked for it. */
+let replay: Promise<void> | null = null;
+/** When something was last heard again: a countdown starts over from there. */
+let heardAgainAt = -Infinity;
+/** Ends the line being said and says it again from the start, at `factor` times its speed. */
+let restart: ((factor: number) => void) | null = null;
+
+let hold: Promise<void> | null = null;
+let endHold: (() => void) | null = null;
+/** True when a line was broken off by leaving. It comes again by itself. */
+let brokenOff = false;
+
+/** A pause in a lesson: `ms` of quiet. A line that is heard again comes first, and so does the learner. */
+export async function wait(ms: number, signal: AbortSignal): Promise<void> {
+  const began = performance.now();
+  going += 1;
+  try {
+    for (;;) {
+      const left = ms - (performance.now() - Math.max(began, heardAgainAt));
+      if (left > 0) await rest(left, signal);
+      if (hold) await over(hold, signal);
+      else if (replay) await over(replay, signal);
+      else if (performance.now() - Math.max(began, heardAgainAt) >= ms - 5) return;
+    }
+  } finally {
+    going -= 1;
+  }
+}
+
+/** The lesson no longer waits for anybody. */
+export function endWaiting() {
+  if (!hold) return;
+  endHold?.();
+  hold = null;
+  endHold = null;
+  brokenOff = false;
+  heardAgainAt = performance.now();
+  useVoice.setState({ held: false });
+}
+
+/** Back again: the last line comes once more, then the lesson goes on. */
+export function carryOn() {
+  const comesAgain = brokenOff;
+  endWaiting();
+  if (!comesAgain) void sayAgain();
+}
+
+/** The learner has answered: nobody needs to hear the question again. */
+export function answered() {
+  endWaiting();
+  if (replay) stopSpeaking();
+}
+
+// A phone stops talking when the page is left or the screen goes dark, often without telling the page.
+if (TOUCH)
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "hidden") return;
+    if (!going) {
+      if (useVoice.getState().speaking) stopSpeaking();
+      return;
+    }
+    if (!hold) {
+      hold = new Promise((resolve) => {
+        endHold = resolve;
+      });
+      brokenOff = restart !== null;
+      useVoice.setState({ held: true });
+    }
+    restart?.(1);
+  });
 
 /** Where each word starts, for following along. */
 export function wordSpans(text: string): { start: number; end: number }[] {
@@ -222,7 +332,7 @@ function trackByTime(text: string, rate: number): () => void {
 async function showSilently(text: string, rate: number, signal?: AbortSignal) {
   const stop = trackByTime(text, rate);
   try {
-    await wait(estimate(text, rate) + 500, signal);
+    await rest(estimate(text, rate) + 500, signal);
   } finally {
     stop();
   }
@@ -267,15 +377,20 @@ function utter(text: string, who: Speaker, rate: number, signal?: AbortSignal): 
         finish(false);
       }
     }, 4500);
-    const endTimer = setTimeout(() => {
-      cancelSynth();
-      finish(started);
-    }, estimate(text, rate) * 2.5 + 9000);
+    let endTimer: ReturnType<typeof setTimeout> | undefined;
 
     signal?.addEventListener("abort", onAbort, { once: true });
     u.onstart = () => {
       started = true;
       clearTimeout(startTimer);
+      // Some voices never say that they are done.
+      endTimer = setTimeout(
+        () => {
+          cancelSynth();
+          finish(true);
+        },
+        estimate(text, rate) * 2 + 5000,
+      );
       stopGuess = trackByTime(text, rate);
     };
     u.onboundary = (e) => {
@@ -293,34 +408,100 @@ function utter(text: string, who: Speaker, rate: number, signal?: AbortSignal): 
   });
 }
 
-/** Say one line. Rejects with an AbortError when `signal` stops it. */
-export async function speak(
-  text: string,
-  { who = "main", rate = 0.9, signal }: { who?: Speaker; rate?: number; signal?: AbortSignal } = {},
-): Promise<void> {
+/** Out loud if there is any way, as text if not. */
+async function sayIt(text: string, who: Speaker, rate: number, mine: number, signal: AbortSignal) {
+  if (synth && !useVoice.getState().silent) {
+    const asked = Date.now();
+    let heard = await utter(text, who, rate, signal);
+    // The phone was asleep in between: that is not the fault of the voice.
+    if (!heard && mine === token && Date.now() - asked > 10_000) heard = await utter(text, who, rate, signal);
+    if (!heard && mine === token && fallBackToDevice()) heard = await utter(text, who, rate, signal);
+    if (heard || mine !== token) return;
+    useVoice.setState({ silent: true });
+  }
+  await showSilently(text, rate, signal);
+}
+
+interface Saying {
+  who?: Speaker;
+  rate?: number;
+  /** Given by lessons only; stops the line with an AbortError. */
+  signal?: AbortSignal;
+  /** This once at another speed. */
+  factor?: number;
+}
+
+/** Say one line. */
+export async function speak(text: string, { who = "main", rate = 0.9, signal, factor = 1 }: Saying = {}): Promise<void> {
   if (signal?.aborted) throw stopError();
   token += 1;
   const mine = token;
   cancelSynth();
   useVoice.setState({ line: { text, who, rate }, speaking: true, at: -1 });
+  if (signal) going += 1;
   try {
-    // Some browsers swallow a line that follows a cancel too closely.
-    const gap = 90 - (performance.now() - lastCancel);
-    if (gap > 0) await wait(gap, signal);
-    if (mine !== token) return;
-    if (!synth || useVoice.getState().silent) {
-      await showSilently(text, rate, signal);
-      return;
-    }
-    let heard = await utter(text, who, rate, signal);
-    if (!heard && mine === token && fallBackToDevice()) heard = await utter(text, who, rate, signal);
-    if (!heard && mine === token) {
-      useVoice.setState({ silent: true });
-      await showSilently(text, rate, signal);
+    for (;;) {
+      if (hold) {
+        useVoice.setState({ speaking: false, at: -1 });
+        await over(hold, signal);
+        if (mine !== token) return;
+        useVoice.setState({ speaking: true });
+      }
+      // Some browsers swallow a line that follows a cancel too closely.
+      const gap = 90 - (performance.now() - lastCancel);
+      if (gap > 0) await rest(gap, signal);
+      if (mine !== token) return;
+
+      const once = new AbortController();
+      const stop = () => once.abort();
+      let again = 0;
+      const startOver = (k: number) => {
+        again = k;
+        once.abort();
+      };
+      restart = startOver;
+      signal?.addEventListener("abort", stop, { once: true });
+      try {
+        await sayIt(text, who, rate * factor, mine, once.signal);
+        return;
+      } catch (e) {
+        if (!again || signal?.aborted) throw e;
+        if (mine !== token) return;
+        factor = again;
+      } finally {
+        if (restart === startOver) restart = null;
+        signal?.removeEventListener("abort", stop);
+      }
     }
   } finally {
+    if (signal) going -= 1;
     if (mine === token) useVoice.setState({ speaking: false, at: -1 });
   }
+}
+
+/**
+ * "Say that again": a line in progress starts over; in between, the last one comes back and the lesson waits for it.
+ * True when it was one more line, not the lesson's own.
+ */
+export async function sayAgain(factor = 1): Promise<boolean> {
+  const { line, hearing } = useVoice.getState();
+  if (!line || hearing) return false;
+  const comesAgain = hold !== null && brokenOff;
+  endWaiting();
+  if (comesAgain) return false;
+  heardAgainAt = performance.now();
+  if (restart) {
+    restart(factor);
+    return false;
+  }
+  const mine = speak(line.text, { who: line.who, rate: line.rate, factor }).catch((e: unknown) => {
+    if (!isStop(e)) throw e;
+  });
+  replay = mine;
+  await mine;
+  if (replay === mine) replay = null;
+  heardAgainAt = performance.now();
+  return true;
 }
 
 // ---------------------------------------------------------------- listening to the learner
@@ -372,12 +553,14 @@ export function hear(signal: AbortSignal): Promise<Heard> {
       settled = true;
       clearTimeout(timer);
       signal.removeEventListener("abort", onAbort);
+      useVoice.setState({ hearing: false });
       resolve(result);
     };
     const onAbort = () => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      useVoice.setState({ hearing: false });
       rec.abort();
       reject(stopError());
     };
@@ -396,6 +579,7 @@ export function hear(signal: AbortSignal): Promise<Heard> {
     };
     rec.onend = () => finish({ kind: "quiet" });
     try {
+      useVoice.setState({ hearing: true });
       rec.start();
     } catch {
       finish({ kind: "blocked" });

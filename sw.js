@@ -3,7 +3,7 @@
 const CACHE = "english-like-a-native";
 const PAGE = "./";
 const EXTRAS = ["manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
-const PATIENCE = 4000;
+const PATIENCE = 2500;
 
 const full = (path) => new URL(path, self.registration.scope).href;
 

@@ -25,7 +25,7 @@ function HomeScreen() {
       <h3 className="text-sm font-medium">加到主畫面</h3>
       {APPLE_TOUCH ? (
         <div className="flex flex-col gap-2 text-sm leading-relaxed text-muted-foreground">
-          <p>在 Safari 按「分享」，選「加入主畫面」，就能像 App 一樣打開。</p>
+          <p>在 Safari 按「⋯」再按「分享」，往下選「加入主畫面」，就能像 App 一樣打開。沒有「⋯」時，直接按「分享」。</p>
           <p>主畫面版的進度和瀏覽器分開。先按下面的「複製」，再到主畫面版的設定按「貼上」，就能接著學。</p>
         </div>
       ) : (
@@ -102,6 +102,7 @@ export function SettingsPanel() {
               </Button>
             ))}
           </div>
+          {speed === "slow" && <p className="mt-2 text-sm text-muted-foreground">句子中間也會停久一點，讓你有時間想。</p>}
         </fieldset>
 
         <div className="flex min-h-11 items-center justify-between gap-4">

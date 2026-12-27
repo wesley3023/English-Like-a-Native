@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isStop, stopError, stopSpeaking, wait } from "@/lib/speech";
+import { lessonEnds, lessonStarts } from "@/lib/awake";
+import { answered, endWaiting, isStop, stopError, stopSpeaking, wait } from "@/lib/speech";
 
 /**
  * A lesson is written as one async function that speaks, waits and reacts.
@@ -12,15 +13,20 @@ export function useScript() {
   const stop = useCallback(() => {
     current.current?.abort();
     current.current = null;
+    endWaiting();
     stopSpeaking();
+    lessonEnds();
     setRunning(false);
   }, []);
 
-  const run = useCallback((script: (signal: AbortSignal) => Promise<void>) => {
+  /** `handsFree`: only listening, nobody has to touch anything. */
+  const run = useCallback((script: (signal: AbortSignal) => Promise<void>, handsFree = false) => {
     current.current?.abort();
+    endWaiting();
     const mine = new AbortController();
     current.current = mine;
     setRunning(true);
+    lessonStarts(handsFree);
     script(mine.signal)
       .catch((e: unknown) => {
         if (!isStop(e)) throw e;
@@ -28,6 +34,7 @@ export function useScript() {
       .finally(() => {
         if (current.current === mine) {
           current.current = null;
+          lessonEnds();
           setRunning(false);
         }
       });
@@ -37,7 +44,9 @@ export function useScript() {
     () => () => {
       current.current?.abort();
       current.current = null;
+      endWaiting();
       stopSpeaking();
+      lessonEnds();
     },
     [],
   );
@@ -73,7 +82,11 @@ export function useGate<T>(): Gate<T> {
             resolve(value);
           };
         }),
-      send: (value) => open.current?.(value),
+      send: (value) => {
+        if (!open.current) return;
+        answered();
+        open.current(value);
+      },
     }),
     [],
   );

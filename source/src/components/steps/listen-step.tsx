@@ -6,8 +6,9 @@ import { BigButton, PictureFrame, StageLayout, StepDone, VoiceTools } from "@/co
 import { wordById } from "@/content/index";
 import type { Patch, SceneData } from "@/content/types";
 import { mergePatch } from "@/lib/merge-patch";
+import { useBegin } from "@/lib/begin";
 import { nameIt } from "@/lib/phrases";
-import { countLine, markHeard, markStep, otherWords, useProgress, useRate } from "@/lib/progress";
+import { countLine, markHeard, markStep, otherWords, useBreath, useProgress, useRate } from "@/lib/progress";
 import { useScript } from "@/lib/script";
 import { speak, wait } from "@/lib/speech";
 import { stepById } from "@/lib/steps";
@@ -15,6 +16,7 @@ import { stepById } from "@/lib/steps";
 /** 0–1: only listen. Someone walks around and talks about what is there. */
 export function ListenStep({ scene }: { scene: SceneData }) {
   const rate = useRate(stepById("listen").rate);
+  const breath = useBreath();
   const { run, stop } = useScript();
   const [beat, setBeat] = useState(0);
   const [patch, setPatch] = useState<Patch>({});
@@ -43,7 +45,7 @@ export function ListenStep({ scene }: { scene: SceneData }) {
         for (const text of lines) {
           await speak(text, { rate, signal });
           countLine();
-          await wait(320, signal);
+          await wait(320 * breath, signal);
         }
         if (then) {
           setPatch((p) => mergePatch(p, then));
@@ -55,8 +57,9 @@ export function ListenStep({ scene }: { scene: SceneData }) {
       setFocus(null);
       setMode("done");
       markStep(scene.id, "listen");
-    });
+    }, true);
   };
+  useBegin(() => play(0));
 
   const pause = () => {
     stop();
