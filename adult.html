@@ -18,6 +18,7 @@
 .infoField{display:grid;gap:.22rem;margin-block:.85rem}.infoField label{font-weight:700}.infoField input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:.55rem;min-block-size:44px;inline-size:100%;max-inline-size:20rem;padding:.42rem .6rem}.infoField input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.infoField small{color:var(--muted)}#infoAudioMsg:empty,#infoFeedback:empty{margin:0}
 .reviewBox{border-block-start:1px solid var(--line);padding-block-start:.75rem;margin-block-start:.9rem}.reviewBox summary{font-weight:750;cursor:pointer;min-block-size:44px;align-content:center;color:var(--accent)}.reviewBox h3{margin-block:.85rem .3rem}.reviewWeek{display:grid;grid-template-columns:repeat(auto-fit,minmax(4.1rem,1fr));gap:.38rem;list-style:none;padding:0;margin-block:.5rem .9rem}.reviewWeek li{border:1px solid var(--line);border-radius:.55rem;padding:.36rem;display:grid;justify-items:center;font-size:.84rem;white-space:nowrap}.reviewWeek .reviewComplete{background:var(--soft);border-color:var(--accent);font-weight:700}.reviewMetrics{line-height:1.5}.reviewMetrics dt{font-weight:700;margin-block-start:.45rem}.reviewMetrics dd{margin-inline-start:0;color:var(--muted)}
 .practicalReview{margin-block:.85rem}.practicalReview p{margin-block:.15rem .4rem}.practicalReview label{display:flex;gap:.4rem;align-items:flex-start;min-block-size:44px}.practicalReview input{margin-block-start:.4em;accent-color:var(--accent)}#practicalAnswers{padding-inline-start:1.25rem}#practicalSelf{min-inline-size:0;border:1px solid var(--line);border-radius:.7rem;padding-inline:.85rem;margin-block:.85rem}#practicalMessage:empty,#practicalLast:empty{margin:0}
+.pairActions{margin-block:.85rem .1rem}#pairAbort{margin-block-end:.55rem}#pairPanel h3{margin-block:.7rem .25rem}#pairSecret{border:1px solid var(--line);border-radius:.7rem;padding:.7rem;margin-block:.7rem}.practicalModes{margin-block:1rem}#pairChecklist{display:grid;gap:.5rem;margin-block:.8rem}#pairChecklist label{display:flex;gap:.45rem;align-items:flex-start;border:1px solid var(--line);border-radius:.55rem;padding:.6rem;min-block-size:44px}#pairChecklist input{margin-block-start:.4em;accent-color:var(--accent)}#pairAdvice:empty,#pairLast:empty{margin:0}
 </style>
 </head>
 <body>
@@ -100,8 +101,9 @@
   <div id="infoFeedback" class="quiet" role="status"></div><button id="infoNext" type="button" class="primary" hidden>下一題</button>
  </div>
 </section>
-<section id="practicalPractice" aria-labelledby="practicalTitle" hidden>
- <div class="panel">
+<section id="practicalPractice" aria-label="實戰檢核" hidden>
+ <div class="actions speakSwitch practicalModes" role="group" aria-label="實戰方式"><button id="practicalSoloMode" type="button" aria-pressed="true" aria-controls="practicalSoloPanel">自己檢核</button><button id="practicalPairMode" type="button" aria-pressed="false" aria-controls="pairPanel">雙人演練</button></div>
+ <div id="practicalSoloPanel" class="panel" aria-labelledby="practicalTitle">
   <div class="topline"><span class="chip">不給選項・口說自評</span><span id="practicalPosition" class="quiet"></span></div>
   <h2 id="practicalTitle" tabindex="-1">日常實戰檢核</h2>
   <p id="practicalContext" class="quiet">先聽懂兩個重點，再開口追問，最後確認下一步。每次的時間、地點或細節可能不同。</p>
@@ -120,6 +122,23 @@
    <fieldset id="practicalSelf"><legend>口說自我核對（不錄音、不自動評分）</legend><div id="practicalModels"></div></fieldset>
    <p id="practicalAdvice" class="quiet" role="status"></p>
    <div class="actions"><button id="practicalSave" type="button" class="primary">記下本次結果</button><button id="practicalAgain" type="button">換一題再試</button></div>
+  </div>
+ </div>
+ <div id="pairPanel" class="panel" aria-labelledby="pairTitle" hidden>
+  <div class="topline"><span class="chip">真人對話・不錄音</span><span id="pairPosition" class="quiet"></span></div>
+  <h2 id="pairTitle" tabindex="-1">雙人演練</h2><button id="pairAbort" type="button" hidden>回情境選單</button>
+  <p id="pairLast" class="quiet"></p>
+  <div id="pairSetup"><p>找一位搭檔用英文對話。你只看任務，搭檔再看他的資訊；不要先一起讀稿。</p>
+   <div class="bar"><label><span>想練的情境</span><select id="pairTopic"><option value="auto">隨機抽一個</option><option value="meet">更改聚會</option><option value="bus">改搭接駁車</option><option value="order">處理取貨</option></select></label><button id="pairStart" type="button" class="primary">抽一張任務卡</button></div>
+  </div>
+  <div id="pairLearner" hidden><h3>學習者任務</h3><p id="pairTask"></p><p class="quiet">先開口，再把裝置交給搭檔。接下來請不要看搭檔卡。</p><button id="pairHand" type="button" class="primary">已交給搭檔</button></div>
+  <div id="pairPartner" hidden><p>搭檔請用平常說話的速度。可以換自己的說法、自然追問，但核對時以你實際說過的內容為準。</p>
+   <button id="pairToggle" type="button" aria-expanded="false" aria-controls="pairSecret">顯示搭檔提示</button>
+   <div id="pairSecret" hidden><h3>搭檔知道的資訊</h3><ol id="pairSteps"></ol><details id="pairSamples"><summary>需要時看英文說法</summary><ol id="pairEnglish" lang="en"></ol></details></div>
+   <div class="actions pairActions"><button id="pairFeedback" type="button" class="primary">聊完了，一起核對</button></div>
+  </div>
+  <div id="pairResult" hidden><p>搭檔和學習者一起回顧。有做到再勾；不確定可以不勾，不必逐字相同。</p><div id="pairChecklist"></div><p id="pairAdvice" class="quiet" role="status"></p>
+   <div class="actions"><button id="pairSave" type="button" class="primary">記下這次回饋</button><button id="pairAgain" type="button">換一個版本</button><button id="pairReset" type="button">回情境選單</button></div>
   </div>
  </div>
 </section>
@@ -438,9 +457,9 @@ function advanceRole(){
 }
 function changeMode(mode,focus=true){
  const role=mode==='role', single=mode==='single', chunk=mode==='chunks', today=mode==='daily', info=mode==='info', practical=mode==='practical';
- chunkPhase++;infoPhase++;practicalToken++;roleClearAudio();show('practicalPractice',practical);$('modePractical').setAttribute('aria-pressed',String(practical));show('infoPractice',info);$('modeInfo').setAttribute('aria-pressed',String(info));show('rolePractice',role);show('singleSettings',single);show('singlePractice',single);show('chunkPractice',chunk);show('dailyHome',today);$('modeDaily').setAttribute('aria-pressed',String(today));if(today)renderDaily();
+ chunkPhase++;infoPhase++;practicalToken++;roleClearAudio();show('practicalPractice',practical);if(!practical&&pairPhase===2)pairToggle(false);$('modePractical').setAttribute('aria-pressed',String(practical));show('infoPractice',info);$('modeInfo').setAttribute('aria-pressed',String(info));show('rolePractice',role);show('singleSettings',single);show('singlePractice',single);show('chunkPractice',chunk);show('dailyHome',today);$('modeDaily').setAttribute('aria-pressed',String(today));if(today)renderDaily();
  $('modeRole').setAttribute('aria-pressed',String(role));$('modeSingle').setAttribute('aria-pressed',String(single));$('modeChunks').setAttribute('aria-pressed',String(chunk));
- if(focus){$(today?'dailyTitle':practical?'practicalTitle':info?'infoTopic':role?'roleTopic':single?'topic':'chunkTopic').focus();if(info){if($('infoTopic').value==='retry')infoStart(false);else infoTotals();}if(single)counts();if(chunk){if($('chunkTopic').value==='due')chunkStart(false);else chunkTotals();}}
+ if(focus){$(today?'dailyTitle':practical?(pairVisible?'pairTitle':'practicalTitle'):info?'infoTopic':role?'roleTopic':single?'topic':'chunkTopic').focus();if(info){if($('infoTopic').value==='retry')infoStart(false);else infoTotals();}if(single)counts();if(chunk){if($('chunkTopic').value==='due')chunkStart(false);else chunkTotals();}}
 }
 roleTopics();
 $('roleTopic').addEventListener('change',()=>{sceneIndex=Number($('roleTopic').value);if(adaptive)branchIndex=pickBranch();startRole();});
@@ -953,6 +972,84 @@ $('practicalSave').addEventListener('click',()=>{
 });
 $('modePractical').addEventListener('click',()=>leaveDaily('practical'));
 showPracticalLast();
+const pairCases=[
+ ['meet','更改聚會','你和朋友原本約好今晚六點見面，但你七點才有空。用英文跟朋友改約，確認新時間和在哪裡碰面。',[
+  {first:'可以改到晚上七點十五分；只先說是原本約的那家咖啡店附近。',follow:'如果被問到在哪裡等：說在咖啡店旁的圖書館入口。加一句你會先到。',eng:['I can do seven fifteen near the café we talked about.','Let’s meet by the library entrance next to the café. I’ll get there first.'],heard:'有接受或重述晚上七點十五分，不是七點整。',ask:'有主動問清楚具體的碰面地點。',confirm:'有確認晚上七點十五分、在圖書館入口旁。'},
+  {first:'可以改到晚上七點四十五分；先說改到車站附近。',follow:'如果被問到在哪裡等：說在車站北出口外。加一句下雨就在出口裡面等。',eng:['Seven forty-five works for me, but let’s meet near the station.','Let’s meet outside the north exit. If it rains, let’s wait just inside.'],heard:'有接受或重述晚上七點四十五分。',ask:'有追問車站哪個出口或確切會合點。',confirm:'有確認晚上七點四十五分、車站北出口；如果用了雨天備案，也有說清楚。'}
+ ]],
+ ['bus','改搭接駁車','你要搭接駁車去市中心，原先等的那班臨時取消。問清楚下一班怎麼搭。',[
+  {first:'告知下一班六點十分開；先不透露月台。',follow:'被問月台時，說在三號月台。提醒上車前先出示票。',eng:['The next shuttle leaves at six ten.','It leaves from platform three. Please show your ticket before you board.'],heard:'有聽出下一班六點十分開。',ask:'有問在哪個月台上車。',confirm:'有確認六點十分、三號月台，以及上車前要出示票。'},
+  {first:'告知下一班六點五十分開；先不透露月台。',follow:'被問月台時，說在八號月台。提醒至少提前五分鐘到。',eng:['The next shuttle isn’t until six fifty.','Go to platform eight and be there at least five minutes early.'],heard:'有聽出下一班六點五十分開。',ask:'有問在哪個月台上車。',confirm:'有確認六點五十分、八號月台，至少提前五分鐘到。'}
+ ]],
+ ['order','處理取貨','你收到取貨通知，但原本的取貨點今天不能去。打電話問能否到別處領，並確認要帶什麼。',[
+  {first:'說可以改到 Central Store 取貨；先不說要帶什麼。',follow:'被問要帶什麼時，說帶訂單號碼和有照片的身分證件。告知服務台今晚七點關。',eng:['We can move your order to the Central Store.','Bring your order number and a photo ID. The service desk closes at seven tonight.'],heard:'有聽出新的取貨點是 Central Store。',ask:'有問要帶哪些資料或證件。',confirm:'有確認取貨點、訂單號碼與附照片證件，並知道最晚今晚七點。'},
+  {first:'說可以改到 Riverside Store 取貨；先不說要帶什麼。',follow:'被問要帶什麼時，說出示確認信即可。通知要明天下午三點後才領得到。',eng:['You can pick it up at the Riverside Store instead.','Just show your confirmation email. It will be ready after three tomorrow afternoon.'],heard:'有聽出新的取貨點是 Riverside Store。',ask:'有問領取時需要出示什麼。',confirm:'有確認取貨點、確認信，以及明天下午三點後才可取貨。'}
+ ]]
+];
+const PAIR_KEY='english-like-a-native:partner-practice-v1';
+let pairVisible=false,pairPhase=0,pairActive=null,pairHistory=null,pairLastId='';
+try {
+ const r=JSON.parse(localStorage.getItem(PAIR_KEY)||'null');
+ if(r&&pairCases.some(c=>c[0]===r.id)&&[0,1].includes(r.index)&&Array.isArray(r.checks)&&r.checks.length===3&&r.checks.every(v=>typeof v==='boolean')){
+  pairHistory=r;pairLastId=`${r.id}-${r.index}`;
+ }
+}catch(e){storage=false;saveNote();}
+function pairStyle(pair){
+ pairVisible=pair;practicalResetAudio();if(!pair&&pairPhase===2)pairToggle(false);show('practicalSoloPanel',!pair);show('pairPanel',pair);
+ $('practicalSoloMode').setAttribute('aria-pressed',String(!pair));$('practicalPairMode').setAttribute('aria-pressed',String(pair));
+ $(pair?'pairTitle':'practicalTitle').focus();
+}
+function pairLast(){
+ txt('pairLast',pairHistory?`上一次：${pairCases.find(c=>c[0]===pairHistory.id)[1]}，搭檔核對 ${pairHistory.checks.filter(Boolean).length}／3 項。`:'');
+}
+function pairChoose(topic){
+ const choices=pairCases.flatMap(([id,label,task,alts])=>alts.map((alt,index)=>({id,label,task,alt,index,ref:`${id}-${index}`}))).filter(card=>topic==='auto'||card.id===topic);
+ return shuffle(choices.filter(card=>card.ref!==pairLastId))[0];
+}
+function pairBegin(repeat=false){
+ pairActive=pairChoose(repeat&&pairActive?pairActive.id:$('pairTopic').value);pairLastId=pairActive.ref;pairPhase=1;pairRender();
+}
+function pairRender(focus=true){
+ for(const [i,id] of ['pairSetup','pairLearner','pairPartner','pairResult'].entries())show(id,i===pairPhase);
+ txt('pairPosition',['選情境','學習者先看','搭檔接手','一起核對'][pairPhase]);
+ txt('pairTitle',pairPhase?pairActive.label:'雙人演練');pairLast();show('pairLast',pairPhase===0);show('pairAbort',pairPhase===1||pairPhase===2);
+ if(pairPhase===1)txt('pairTask',pairActive.task);
+ if(pairPhase===2){
+  $('pairSamples').open=false;const {first,follow,eng}=pairActive.alt;
+  pairList('pairSteps',[`先給資訊：${first}`,`等對方追問後再說：${follow}`,'如果對方沒問出關鍵，先等一下；需要時可自然問「What else would you like to know?」。']);
+  pairList('pairEnglish',eng);pairToggle(false);
+ }
+ if(pairPhase===3){
+  const {heard,ask,confirm}=pairActive.alt;
+  const checks=$('pairChecklist');checks.replaceChildren();
+  for(const [i,[name,desc]] of [['聽懂資訊',heard],['主動追問',ask],['確認下一步',confirm]].entries()){
+   const label=document.createElement('label'), cb=document.createElement('input'), text=document.createElement('span'), title=document.createElement('strong');
+   cb.type='checkbox';cb.id=`pairCheck${i}`;title.textContent=name;text.append(title,'：'+desc);label.append(cb,text);checks.append(label);
+  }
+  txt('pairAdvice','');
+ }
+ if(focus)$('pairTitle').focus();
+}
+function pairList(id,items){
+ const list=$(id);list.replaceChildren();for(const value of items){const li=document.createElement('li');li.textContent=value;list.append(li);}
+}
+function pairToggle(open){
+ show('pairSecret',open);$('pairToggle').setAttribute('aria-expanded',String(open));txt('pairToggle',open?'遮住搭檔提示':'顯示搭檔提示');
+}
+$('practicalSoloMode').addEventListener('click',()=>pairStyle(false));$('practicalPairMode').addEventListener('click',()=>pairStyle(true));
+$('pairStart').addEventListener('click',()=>pairBegin());$('pairHand').addEventListener('click',()=>{if(pairPhase===1){pairPhase=2;pairRender();}});
+$('pairToggle').addEventListener('click',()=>{if(pairPhase===2)pairToggle($('pairSecret').hidden);});
+$('pairFeedback').addEventListener('click',()=>{if(pairPhase===2){pairPhase=3;pairRender();}});
+$('pairAgain').addEventListener('click',()=>pairBegin(true));function resetPair(){pairPhase=0;pairActive=null;pairRender();} $('pairReset').addEventListener('click',resetPair);$('pairAbort').addEventListener('click',resetPair);
+$('pairSave').addEventListener('click',()=>{
+ if(pairPhase!==3)return;
+ const checks=[0,1,2].map(i=>$(`pairCheck${i}`).checked);
+ pairHistory={id:pairActive.id,index:pairActive.index,checks};
+ try{localStorage.setItem(PAIR_KEY,JSON.stringify(pairHistory));}catch(e){storage=false;saveNote();}
+ const advice=!checks[0]?'先請搭檔把關鍵資訊再說一遍，再用自己的話重述。':!checks[1]?'換一種英文問法，把對方還沒說的資訊問出來。':!checks[2]?'最後用一句英文確認地點、時間和接下來要做的事。':'可以換一個版本，或請搭檔自己出一個陌生情境。';
+ txt('pairAdvice',`已記下搭檔回饋。${advice}`);
+});
+pairRender(false);
 startRole(false);changeMode('role',false);
 </script>
 </body>
