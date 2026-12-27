@@ -22,7 +22,7 @@
 <a href="./index.html">← 回原版沉浸練習</a>
 <p class="eyebrow">為中文母語成人設計</p>
 <h1>成人情境英語</h1>
-<p class="lede">不只說出第一句，也練習聽懂對方、確認重點，再把事情說完。想單練一句話或複習錯題，可以切換模式。不知道從哪裡開始，就選「今日練習」。</p>
+<p class="lede">不只說出第一句，也練習聽懂對方、確認重點，再把事情說完。想單練一句話或複習錯題，可以切換模式。不知道從哪裡開始，就選「今日練習」。想練沒預料到的回覆，試試「臨場應變」。</p>
 <nav class="actions mode" aria-label="練習模式"><button type="button" id="modeDaily" aria-controls="dailyHome" aria-pressed="false">今日練習</button><button type="button" id="modeRole" aria-controls="rolePractice" aria-pressed="true">情境對話</button><button type="button" id="modeSingle" aria-controls="singleSettings singlePractice" aria-pressed="false">單句／錯題複習</button><button type="button" id="modeChunks" aria-controls="chunkPractice" aria-pressed="false">實用片語</button></nav>
 <section id="dailyHome" class="panel" aria-labelledby="dailyTitle" hidden>
  <div class="topline"><span id="dailyProgress" class="chip"></span><span id="dailyDate" class="quiet"></span></div>
@@ -33,12 +33,12 @@
 </section>
 <section id="dailyBar" class="panel dailyBar" aria-label="今日練習進度" hidden><span id="dailyBarCopy" class="quiet" role="status"></span><button id="dailyBack" type="button">回今日練習</button></section>
 <section id="rolePractice" aria-label="情境對話">
- <div class="panel" id="roleSettings" aria-label="對話設定"><div class="counts"><span id="roleCount" class="chip"></span><span id="speechCount" class="chip" hidden></span></div><div class="actions speakSwitch" role="group" aria-label="對話難度"><button id="roleGuided" type="button" aria-pressed="true">提示練習</button><button id="roleChallenge" type="button" aria-pressed="false">開口挑戰</button></div><div class="bar"><label><span>選擇對話</span><select id="roleTopic"></select></label></div></div>
+ <div class="panel" id="roleSettings" aria-label="對話設定"><div class="counts"><span id="roleCount" class="chip"></span><span id="speechCount" class="chip" hidden></span><span id="adaptiveCount" class="chip" hidden></span></div><div class="actions speakSwitch" role="group" aria-label="對話難度"><button id="roleGuided" type="button" aria-pressed="true">提示練習</button><button id="roleChallenge" type="button" aria-pressed="false">開口挑戰</button><button id="roleAdaptive" type="button" aria-pressed="false">臨場應變</button></div><div class="bar"><label><span>選擇對話</span><select id="roleTopic"></select></label></div></div>
  <div class="panel" aria-labelledby="rolePrompt">
   <div class="topline"><span id="roleLabel" class="chip"></span><span id="rolePosition" class="quiet"></span></div>
   <p id="roleContext" class="quiet"></p>
   <h2 id="rolePrompt" tabindex="-1"></h2>
-  <div id="roleActions"><p id="roleCue" class="quiet"></p><div class="actions"><button id="roleAudio" type="button">聽對方說</button><button id="roleSlow" type="button">慢速聽</button><button id="roleText" type="button" aria-controls="roleTranscript" aria-expanded="false">顯示英文逐字稿</button></div><p id="roleTranscript" lang="en" hidden></p></div>
+  <div id="roleActions"><p id="roleCue" class="quiet"></p><div class="actions"><button id="roleAudio" type="button">聽對方說</button><button id="roleSlow" type="button">慢速聽</button><button id="roleText" type="button" aria-controls="roleTranscript" aria-expanded="false">顯示英文逐字稿</button><button id="roleRepair" type="button" hidden>請對方換句話說</button></div><p id="repairQuote" class="quiet note" lang="en" hidden>Could you say that another way, please?</p><p id="roleTranscript" lang="en" hidden></p></div>
   <p id="roleAudioMsg" class="quiet" role="status"></p>
   <button id="roleOpen" class="primary" type="button">我想好了，顯示選項</button>
   <div id="roleChoices" hidden></div>
@@ -52,7 +52,7 @@
   </div>
   <p id="roleFeedback" role="status"></p>
   <div id="roleRecap" hidden></div>
-  <div class="actions"><button id="roleModel" type="button" hidden>聽示範回答</button><button id="roleNext" class="primary" type="button" hidden>繼續對話</button><button id="roleRetry" class="primary" type="button" hidden>重練這段</button></div>
+  <div class="actions"><button id="roleModel" type="button" hidden>聽示範回答</button><button id="roleNext" class="primary" type="button" hidden>繼續對話</button><button id="roleRetry" class="primary" type="button" hidden>重練這段</button><button id="roleAlternate" type="button" hidden>換個回覆再練</button></div>
  </div>
 </section>
 <section id="singleSettings" class="panel" aria-label="練習設定" hidden>
@@ -275,6 +275,39 @@ const variations = [
   ['聽完入住時間，問能否先放兩件行李。','Check-in is from four today. Your room isn’t ready yet.','Could you hold these two bags until four?','有問是否能寄放兩件行李到四點。','hold 在這裡是「暫時保管」，until 接截止時間。'],
   ['確認取件位置以及要出示的東西。','Certainly. Here’s your claim ticket. Show it at the concierge desk to get your bags back.','So I bring this ticket to the concierge desk to pick up my bags?','有保留領取憑證，並說會到禮賓櫃檯領行李。','concierge desk 是禮賓櫃檯；pick up 在這裡是領取。']],'換成自己的姓氏與行李數量，再演一次。']
 ];
+const adaptiveScenes = [
+ ['order','生活｜餐廳點餐','你想點番茄義大利麵。你沒有食物過敏，但希望餐點不要辣。',[
+  ['order-a',[
+   ['點番茄義大利麵。',null,'I’d like the tomato pasta, please.','有點番茄義大利麵。','用 I’d like… 來點餐。'],
+   ['聽店員說完，再回應，記得你不想吃辣。','We’re out of tomato pasta, but we still have mushroom pasta.','Does the mushroom pasta have any chili in it?','有聽懂番茄麵賣完了，並確認蘑菇麵是否有辣椒。','先聽 we’re out of 後面是什麼。','There’s no tomato pasta left. We can make you mushroom pasta instead.'],
+   ['根據店員的回覆，完成點餐。','No, the mushroom pasta isn’t spicy at all.','Great. I’ll have the mushroom pasta, then.','聽懂蘑菇麵不辣，並改點蘑菇麵。','not … at all 表示完全不。','There’s no chili in the mushroom pasta. It’s mild.']],'換成你常點的餐點；如果沒有，先確認替代品合不合適。'],
+  ['order-b',[
+   ['點番茄義大利麵。',null,'I’d like the tomato pasta, please.','有點番茄義大利麵。','用 I’d like… 來點餐。'],
+   ['聽店員說完，再回應，記得你不想吃辣。','The tomato pasta comes with chili oil. Would you like it on the side?','Could you leave out the chili oil, please?','有明確說不要加辣油；請另外放也可以，但要讓店員知道你的選擇。','on the side 是另外放；leave it out 是不要加。','We usually add chili oil. Would you prefer it in a separate dish?'],
+   ['如果不能調整，根據對方給的選擇改點。','Sorry, the chili oil is already in the sauce. The cheese pasta isn’t spicy, though.','In that case, I’ll have the cheese pasta.','有聽懂辣油已經在醬裡，並改點不辣的起司麵。','In that case… 可以接在情況改變之後。','We can’t take the chili out of the tomato sauce, but the cheese pasta is mild.']],'換成自己的口味偏好，先確認能不能調整，再決定要不要換餐。']
+ ]],
+ ['support','生活｜打電話給客服','網路購物的包裹還沒收到。你打電話查詢，訂單號碼是 5832。',[
+  ['support-a',[
+  ['說明你來電的原因，並提供訂單號碼。',null,'I’m calling about order five eight three two. My package hasn’t arrived yet.','有說沒收到包裹，並提供正確的訂單號碼。','I’m calling about… 可以先說明來電原因。'],
+  ['聽完客服的查詢結果，問清楚下一個動作。','The driver couldn’t deliver it yesterday. It’s now at the pickup point on King Street.','What do I need to bring to pick it up on King Street?','有聽懂包裹在 King Street 自取點，並詢問領取需要帶什麼。','pickup point 表示自取點，不是重新配送到家。','Delivery failed yesterday. You can collect your package at our King Street location.'],
+  ['確認領取憑證與截止日。','Bring a photo ID and collect it by Saturday.','So I need a photo ID, and Saturday is the last day to pick it up?','有核對要帶附照片的身分證件，最遲星期六領取。','by Saturday 表示最遲星期六。','You’ll need an ID with your photo on it. You can pick it up through Saturday.']],'改成你熟悉的地址，再確認自取的地點和期限。'],
+  ['support-b',[
+   ['說明你來電的原因，並提供訂單號碼。',null,'I’m calling about order five eight three two. My package hasn’t arrived yet.','有說沒收到包裹，並提供正確的訂單號碼。','I’m calling about… 可以先說明來電原因。'],
+   ['聽完客服的查詢結果，問清楚下一個動作。','The package went to the wrong address. I can arrange another delivery for you.','When can you deliver it again?','有聽懂包裹送錯地址；此分支要確認重新配送時間。','another delivery 指再送一次，不是自取。','It was delivered to the wrong place. We can send it to you again.'],
+   ['你週二下午不在家，核對能不能換成上午。','The earliest delivery is Tuesday between two and four in the afternoon.','I won’t be home then. Is there a morning delivery slot?','有說下午不在，並詢問上午是否可送。','slot 在這裡是可以預約的配送時段。','We can deliver on Tuesday afternoon, anytime from two to four. That’s the first available slot.']],'改成你真的在家的時段，向客服提出可行替代方案。']
+ ]],
+ ['reschedule','日常｜臨時改約','你原本約朋友今天下午四點碰面，但要到五點以後才有空。明天中午也可以。',[
+  ['reschedule-a',[
+  ['向朋友道歉並詢問能否改時間。',null,'Sorry, I can’t make it at four. Could we move it to a later time?','有說四點到不了，並提出改時間。','can’t make it 是無法赴約或趕不到。'],
+  ['根據對方有空的時間，用一句話提出可行安排。','I can do six today, but only near the station.','Six works for me. Shall we meet by the station entrance?','有接受今天六點，並提出車站附近的會合地點。','only near the station 是有地點限制。','I’m free at six today if we stay near the station.'],
+  ['聽對方指定出口，再確認時間和地點。','Sure. Let’s meet outside the south exit.','Okay, six today outside the south exit. See you then!','有說今天六點、南出口外面。','留意 south 和 outside。','Great. I’ll see you at six, just outside the station’s south exit.']],'換成你的常用車站，練習說清楚哪個出口和幾點見。'],
+  ['reschedule-b',[
+   ['向朋友道歉並詢問能否改時間。',null,'Sorry, I can’t make it at four. Could we move it to a later time?','有說四點到不了，並提出改時間。','can’t make it 是無法赴約或趕不到。'],
+   ['根據對方有空的時間，用一句話提出可行安排。','I’m tied up after five today, but tomorrow around noon is fine.','How about noon tomorrow?','有聽懂今天五點後對方沒空，並改約明天中午。','tied up 是有事走不開，不是有空。','I can’t meet this evening. Tomorrow around lunchtime works for me.'],
+   ['聽完對方的小調整，再確認時間和地點。','Could we make it twelve thirty at the café instead?','Sure. Tomorrow at twelve thirty at the café.','有確認明天十二點半、在咖啡店，不是十二點整。','make it + 時間 表示約在幾點。','Let’s meet half an hour later, at twelve thirty tomorrow, at the café.']],'換成自己有空的日期和時間，練習提出備案並重述確認。']
+ ]]
+];
+const ADAPTIVE_KEY='english-like-a-native:adaptive-v1';
 const ROLE_KEY = 'english-like-a-native:dialogue-v1';
 const SPEAK_KEY='english-like-a-native:speaking-v1';
 let finished = {};
@@ -284,12 +317,25 @@ try {
 } catch(e){storage=false; saveNote();}
 let spokenScenes={};
 try{const saved=JSON.parse(localStorage.getItem(SPEAK_KEY)||'{}');if(saved&&typeof saved==='object')for(const [id] of variations)if(saved[id]===true)spokenScenes[id]=true;}catch(e){storage=false;saveNote();}
-let sceneIndex=0, turnIndex=0, misses=0, disclosed=false, roleDone=false, passed=false, rolePhase=0, challenge=false, comparing=false;
-const scene = ()=>(challenge?variations:scenes)[sceneIndex];
+let adaptiveBook={};
+try{const saved=JSON.parse(localStorage.getItem(ADAPTIVE_KEY)||'{}');if(saved&&typeof saved==='object')for(const s of adaptiveScenes)for(const [id] of s[3])if(saved[id]===true)adaptiveBook[id]=true;}catch(e){storage=false;saveNote();}
+let sceneIndex=0, turnIndex=0, misses=0, disclosed=false, roleDone=false, passed=false, rolePhase=0, challenge=false, comparing=false, adaptive=false, branchIndex=0, roleLine='';
+const scene = ()=>{
+ if(!adaptive)return(challenge?variations:scenes)[sceneIndex];
+ const [,label,context,branches]=adaptiveScenes[sceneIndex], [id,turns,transfer]=branches[branchIndex];return[id,label,context,turns,transfer];
+};
+function pickBranch(){
+ const branches=adaptiveScenes[sceneIndex][3];const pending=branches.map(([id],i)=>adaptiveBook[id]?null:i).filter(i=>i!==null);
+ return (pending.length?shuffle(pending):shuffle(branches.map((_,i)=>i)))[0];
+}
+function roleTopics(){
+ $('roleTopic').replaceChildren(...(adaptive?adaptiveScenes:scenes).map((row,i)=>new Option(row[1],String(i))));
+ $('roleTopic').value=String(sceneIndex);
+}
 const turn = ()=>scene()[3][turnIndex];
 function txt(id,value){$(id).textContent=value;}
 function show(id,value){$(id).hidden=!value;}
-function roleHeader(){txt('roleCount',`提示完成 ${Object.keys(finished).length}／${scenes.length} 段`);txt('speechCount',`挑戰完成 ${Object.keys(spokenScenes).length}／${variations.length} 段`);show('roleCount',!challenge);show('speechCount',challenge);}
+function roleHeader(){txt('roleCount',`提示完成 ${Object.keys(finished).length}／${scenes.length} 段`);txt('speechCount',`挑戰完成 ${Object.keys(spokenScenes).length}／${variations.length} 段`);txt('adaptiveCount',`應變完成 ${Object.keys(adaptiveBook).length}／${adaptiveScenes.flatMap(s=>s[3]).length} 種回覆`);show('roleCount',!challenge);show('speechCount',challenge&&!adaptive);show('adaptiveCount',adaptive);}
 function roleClearAudio(){rolePhase++; stopSpeech(); txt('audioMsg',''); txt('roleAudioMsg','');}
 function sayRole(text,rate){
  const phase=++rolePhase;
@@ -304,16 +350,16 @@ function renderRole(focus=true){
  const [,label,context,steps,transfer]=scene();
  roleClearAudio();roleHeader(); passed=false;disclosed=false;
  txt('roleLabel',label);txt('roleContext',context);txt('rolePosition',roleDone?'完成':`第 ${turnIndex+1}／${steps.length} 回合`);
- $('roleChoices').replaceChildren();txt('roleFeedback','');show('roleChoices',false);show('roleActions',!roleDone);show('roleNext',false);show('roleModel',false);show('roleRecap',roleDone);show('roleRetry',roleDone);show('roleOpen',!roleDone&&!challenge);show('roleTranscript',false);show('speechPanel',challenge&&!roleDone);if(challenge&&!roleDone) resetSpeechTurn();
+ $('roleChoices').replaceChildren();txt('roleFeedback','');show('roleChoices',false);show('roleActions',!roleDone);show('roleNext',false);show('roleModel',false);show('roleRecap',roleDone);show('roleRetry',roleDone);show('roleAlternate',adaptive&&roleDone);show('repairQuote',false);show('roleRepair',false);show('roleOpen',!roleDone&&!challenge);show('roleTranscript',false);show('speechPanel',challenge&&!roleDone);if(challenge&&!roleDone) resetSpeechTurn();
  if(roleDone){
   const strong=document.createElement('strong');strong.textContent='換成自己的情境';
   const prompt=document.createElement('p');prompt.textContent=transfer;
   const advice=document.createElement('p');advice.textContent=challenge?'這是你的自評紀錄，工具沒有錄音或評分。':misses?'剛才有些回合重選過。重練時先不看選項，試著直接接話。':'試著不看選項，把三回合重新說一次。';
   $('roleRecap').replaceChildren(strong,prompt,advice);
-  txt('rolePrompt',challenge?'完成開口挑戰':'完成這段對話');
+  txt('rolePrompt',adaptive?'完成這次臨場應變':challenge?'完成開口挑戰':'完成這段對話');
  }else{
-  const [task,line]=turn();
-  txt('rolePrompt',task);txt('roleTranscript',line||'');
+  const [task,line,,,,rephrase]=turn();
+  roleLine=line||'';txt('rolePrompt',task);txt('roleTranscript',roleLine);show('roleRepair',Boolean(adaptive&&rephrase));$('roleRepair').disabled=false;
   show('roleAudio',Boolean(line&&hasSpeech));show('roleSlow',Boolean(line&&hasSpeech));show('roleText',Boolean(line));
   txt('roleText','顯示英文逐字稿');$('roleText').setAttribute('aria-expanded','false');
   txt('roleCue',line?(hasSpeech?'先聽對方說什麼，再試著用英文回答。':'無法朗讀時，可先看英文逐字稿，再試著接話。'):'輪到你先開口。先說一次，再看選項。');
@@ -340,8 +386,8 @@ function roleOptions(){
 function advanceRole(){
  if(!passed||roleDone)return;
  if(turnIndex+1===scene()[3].length){
-  roleDone=true;recordDaily('role',scene()[0]);const book=challenge?spokenScenes:finished;book[scene()[0]]=true;
-  try{localStorage.setItem(challenge?SPEAK_KEY:ROLE_KEY,JSON.stringify(book));}catch(e){storage=false;saveNote();}
+  roleDone=true;recordDaily('role',scene()[0]);const book=adaptive?adaptiveBook:challenge?spokenScenes:finished;book[scene()[0]]=true;
+  try{localStorage.setItem(adaptive?ADAPTIVE_KEY:challenge?SPEAK_KEY:ROLE_KEY,JSON.stringify(book));}catch(e){storage=false;saveNote();}
  }else{turnIndex++;}
  renderRole();
 }
@@ -351,27 +397,39 @@ function changeMode(mode,focus=true){
  $('modeRole').setAttribute('aria-pressed',String(role));$('modeSingle').setAttribute('aria-pressed',String(single));$('modeChunks').setAttribute('aria-pressed',String(chunk));
  if(focus){$(today?'dailyTitle':role?'roleTopic':single?'topic':'chunkTopic').focus();if(single)counts();if(chunk){if($('chunkTopic').value==='due')chunkStart(false);else chunkTotals();}}
 }
-for(const [i,row] of scenes.entries()) $('roleTopic').append(new Option(row[1],String(i)));
-$('roleTopic').addEventListener('change',()=>{sceneIndex=Number($('roleTopic').value);startRole();});
+roleTopics();
+$('roleTopic').addEventListener('change',()=>{sceneIndex=Number($('roleTopic').value);if(adaptive)branchIndex=pickBranch();startRole();});
 $('modeRole').addEventListener('click',()=>leaveDaily('role'));$('modeSingle').addEventListener('click',()=>leaveDaily('single'));
 $('roleOpen').addEventListener('click',roleOptions);
-$('roleAudio').addEventListener('click',()=>sayRole(turn()[1],0.92));
-$('roleSlow').addEventListener('click',()=>sayRole(turn()[1],0.68));
+$('roleAudio').addEventListener('click',()=>sayRole(roleLine,0.92));
+$('roleSlow').addEventListener('click',()=>sayRole(roleLine,0.68));
 $('roleModel').addEventListener('click',()=>sayRole(turn()[2],0.92));
 $('roleText').addEventListener('click',()=>{
  disclosed=!disclosed;show('roleTranscript',disclosed);txt('roleText',disclosed?'隱藏英文逐字稿':'顯示英文逐字稿');$('roleText').setAttribute('aria-expanded',String(disclosed));
 });
 $('roleNext').addEventListener('click',advanceRole);
 $('roleRetry').addEventListener('click',()=>startRole());
+$('roleAlternate').addEventListener('click',()=>{if(adaptive&&roleDone){branchIndex=(branchIndex+1)%adaptiveScenes[sceneIndex][3].length;startRole();}});
+$('roleRepair').addEventListener('click',()=>{
+ if(!adaptive||roleDone||!turn()[5])return;
+ roleLine=turn()[5];txt('roleTranscript',roleLine);show('repairQuote',true);$('roleRepair').disabled=true;
+ if(hasSpeech){sayRole(roleLine,0.92);$('roleAudio').focus();}
+ else{disclosed=true;show('roleTranscript',true);txt('roleText','隱藏英文逐字稿');$('roleText').setAttribute('aria-expanded','true');$('roleText').focus();}
+});
 function resetSpeechTurn(){
  comparing=false; show('speechReview',false);show('speechRate',false);show('speechHint',false);show('speechCompare',true);show('speechHintButton',true);show('roleModel',false);txt('speechStatus','');
  $('speechHintButton').setAttribute('aria-expanded','false');txt('speechHintButton','給我一點提示');txt('speechHint',turn()[4]);
 }
-function setChallenge(value){
- challenge=value;$('roleGuided').setAttribute('aria-pressed',String(!value));$('roleChallenge').setAttribute('aria-pressed',String(value));startRole();
+function setChallenge(value,switchedScene=null){
+ const wasAdaptive=adaptive;adaptive=value==='adaptive';challenge=Boolean(value);
+ if(switchedScene!==null) sceneIndex=switchedScene;
+ else if(adaptive!==wasAdaptive)sceneIndex=0;
+ roleTopics();if(adaptive)branchIndex=pickBranch();
+ $('roleGuided').setAttribute('aria-pressed',String(!challenge));$('roleChallenge').setAttribute('aria-pressed',String(challenge&&!adaptive));$('roleAdaptive').setAttribute('aria-pressed',String(adaptive));startRole();
 }
 $('roleGuided').addEventListener('click',()=>{if(challenge)setChallenge(false);});
-$('roleChallenge').addEventListener('click',()=>{if(!challenge)setChallenge(true);});
+$('roleChallenge').addEventListener('click',()=>{if(!challenge||adaptive)setChallenge(true);});
+$('roleAdaptive').addEventListener('click',()=>{if(!adaptive)setChallenge('adaptive');});
 $('speechHintButton').addEventListener('click',()=>{
  const open=$('speechHint').hidden;show('speechHint',open);$('speechHintButton').setAttribute('aria-expanded',String(open));txt('speechHintButton',open?'收起提示':'給我一點提示');
 });
@@ -514,7 +572,7 @@ function launchDaily(kind){
  }else if(kind==='single'){
   queue=dailyPlan.single.filter(id=>!dailyPlan.done.single.includes(id)).map(id=>lessons.find(r=>r[0]===id));index=0;reviewed=0;render();
  }else{
-  sceneIndex=scenes.findIndex(s=>s[0]===dailyPlan.scene);$('roleTopic').value=String(sceneIndex);setChallenge(dailyPlan.challenge);
+  setChallenge(dailyPlan.challenge,scenes.findIndex(s=>s[0]===dailyPlan.scene));
  }
  dailyBar();
 }
