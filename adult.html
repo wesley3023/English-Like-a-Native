@@ -10,6 +10,8 @@
 :root{--bg:#edf3f2;--panel:#fff;--ink:#172b31;--muted:#425b62;--accent:#00695d;--on:#fff;--soft:#dff4ed;--line:#a8bcbb;--warn:#842f21;--warn-bg:#ffede7;--focus:#914500;--shadow:#163f3a14;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#102221;--panel:#1b302f;--ink:#f0faf8;--muted:#b9d0cb;--accent:#8ce7d1;--on:#0b2822;--soft:#25453d;--line:#597773;--warn:#ffb6a4;--warn-bg:#4e2d27;--focus:#ffc17c;--shadow:transparent;color-scheme:dark}}
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.6}main{max-inline-size:48rem;margin-inline:auto;padding:1.25rem clamp(1rem,4vw,2rem) 3rem}a{color:var(--accent);text-underline-offset:.2em}h1,h2,p{margin-block:0 .75rem}h1{font-size:clamp(2rem,7vw,3.3rem);line-height:1.12;letter-spacing:.02em;margin-block:.4rem .65rem}h2{font-size:clamp(1.25rem,4vw,1.55rem);line-height:1.4}.lede,.quiet{color:var(--muted)}.eyebrow{font-size:.84rem;font-weight:750;letter-spacing:.12em;color:var(--accent);margin-block:1.5rem 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:1.1rem;padding:clamp(1rem,4vw,1.55rem);margin-block:1rem;box-shadow:0 9px 24px var(--shadow)}.bar,.actions,.counts{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}.bar{align-items:end}.bar label span{display:block;font-weight:700}.bar label{flex:1 1 12rem}.counts{font-size:.88rem;margin-block:0 .8rem}.chip{display:inline-block;background:var(--soft);border-radius:1rem;padding:.12rem .62rem;font-weight:700}.topline{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-block-end:.7rem}.quiet{font-size:.9rem}button,select{font:inherit;border:1px solid var(--line);border-radius:.7rem;min-block-size:44px;padding:.45rem .8rem;background:var(--panel);color:var(--ink)}button{cursor:pointer;font-weight:650}select{inline-size:100%}button:hover:not(:disabled){border-color:var(--accent);background:var(--soft)}button.primary{color:var(--on);background:var(--accent);border-color:var(--accent)}button.primary:hover:not(:disabled){color:var(--ink);background:var(--soft)}button:disabled{opacity:.68;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}#choices{display:grid;gap:.55rem;margin-block:.9rem}#choices[hidden]{display:none}#choices button{text-align:start;font-weight:550}#choices .correct{background:var(--soft);border-color:var(--accent);opacity:1}#choices .incorrect{background:var(--warn-bg);color:var(--warn);border-color:var(--warn);opacity:1}#feedback:not(:empty){background:var(--soft);padding:.85rem;border-radius:.7rem;margin-block:.85rem}#feedback p:last-child{margin:0}.note{margin-block-start:.75rem}.sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+
+.mode button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}#roleChoices{display:grid;gap:.55rem;margin-block:.9rem}#roleChoices button{text-align:start;font-weight:550}#roleChoices .correct{background:var(--soft);border-color:var(--accent);opacity:1}#roleChoices .incorrect{background:var(--warn-bg);color:var(--warn);border-color:var(--warn);opacity:1}#roleTranscript,#roleRecap,#roleFeedback:not(:empty){background:var(--soft);border-radius:.7rem;padding:.75rem;margin-block:.75rem}#roleRecap p:last-child{margin:0}#roleAudioMsg:empty,#roleFeedback:empty{margin:0}#roleOpen{margin-block-start:.7rem}
 </style>
 </head>
 <body>
@@ -17,12 +19,28 @@
 <a href="./index.html">← 回原版沉浸練習</a>
 <p class="eyebrow">為中文母語成人設計</p>
 <h1>成人情境英語</h1>
-<p class="lede">先想自己會怎麼說，再看選項。答題後聽完整句子，跟讀一次，再把關鍵資訊換成自己的。</p>
-<section class="panel" aria-label="練習設定">
+<p class="lede">不只說出第一句，也練習聽懂對方、確認重點，再把事情說完。想單練一句話或複習錯題，可以切換模式。</p>
+<nav class="actions mode" aria-label="練習模式"><button type="button" id="modeRole" aria-controls="rolePractice" aria-pressed="true">情境對話</button><button type="button" id="modeSingle" aria-controls="singleSettings singlePractice" aria-pressed="false">單句／錯題複習</button></nav>
+<section id="rolePractice" aria-label="情境對話">
+ <div class="panel" aria-label="對話設定"><div class="counts"><span id="roleCount" class="chip"></span></div><div class="bar"><label><span>選擇對話</span><select id="roleTopic"></select></label></div></div>
+ <div class="panel" aria-labelledby="rolePrompt">
+  <div class="topline"><span id="roleLabel" class="chip"></span><span id="rolePosition" class="quiet"></span></div>
+  <p id="roleContext" class="quiet"></p>
+  <h2 id="rolePrompt" tabindex="-1"></h2>
+  <div id="roleActions"><p id="roleCue" class="quiet"></p><div class="actions"><button id="roleAudio" type="button">聽對方說</button><button id="roleSlow" type="button">慢速聽</button><button id="roleText" type="button" aria-controls="roleTranscript" aria-expanded="false">顯示英文逐字稿</button></div><p id="roleTranscript" lang="en" hidden></p></div>
+  <p id="roleAudioMsg" class="quiet" role="status"></p>
+  <button id="roleOpen" class="primary" type="button">我想好了，顯示選項</button>
+  <div id="roleChoices" hidden></div>
+  <p id="roleFeedback" role="status"></p>
+  <div id="roleRecap" hidden></div>
+  <div class="actions"><button id="roleModel" type="button" hidden>聽示範回答</button><button id="roleNext" class="primary" type="button" hidden>繼續對話</button><button id="roleRetry" class="primary" type="button" hidden>重練這段</button></div>
+ </div>
+</section>
+<section id="singleSettings" class="panel" aria-label="練習設定" hidden>
 <div class="counts"><span id="seen" class="chip"></span><span id="dueCount" class="chip"></span></div>
 <div class="bar"><label><span>想練什麼？</span><select id="topic"><option value="all">全部情境</option><option value="work">職場溝通</option><option value="life">生活辦事</option><option value="travel">旅行與交通</option><option value="sound">發音辨聽</option><option value="due">到期複習</option></select></label><button id="reset" type="button">重練本組</button></div>
 </section>
-<section class="panel" aria-labelledby="prompt">
+<section id="singlePractice" class="panel" aria-labelledby="prompt" hidden>
 <div class="topline"><span id="tag" class="chip"></span><span id="position" class="quiet"></span></div>
 <h2 id="prompt" tabindex="-1"></h2>
 <p id="instruction" class="quiet"></p>
@@ -42,7 +60,7 @@ const lessons = [
  ['w2','work','問句語序','想禮貌地問同事：你知道會議幾點開始嗎？','Do you know when the meeting starts?',['Do you know when does the meeting start?','Do you know when the meeting start?'],'when 放進 Do you know… 裡時，後面用一般語序：the meeting starts。','改問「會議在哪裡開」：where the meeting is。'],
  ['w3','work','時態搭配','你已經寄出資料，正在回覆同事的催件訊息。','I sent it this morning.',['I send it this morning.','I have send it this morning.'],'在這裡是回報一件已經發生的事；用 send 的過去式 sent。','把時間改成「昨天」：yesterday。'],
  ['w4','work','母語直譯','同事提議先做小規模測試，你表示同意。','I agree with that.',['I am agree with that.','I agree to that idea with.'],'agree 本身就是動詞；用 I agree，不是 I am agree。','把 that 換成「你的計畫」：your plan。'],
- ['w5','work','交付期限','你會在星期五下班前把更新寄給同事。','I’ll send you an update by Friday.',['I’ll send you an update until Friday.','I’ll send you an update in Friday.'],'by Friday 表示最遲星期五完成；until 用於持續到某個時間。','改成最遲「星期四中午」：by noon on Thursday。'],
+ ['w5','work','交付期限','你最遲會在星期五把更新寄給同事。','I’ll send you an update by Friday.',['I’ll send you an update until Friday.','I’ll send you an update in Friday.'],'by Friday 表示最遲星期五完成；until 用於持續到某個時間。','改成最遲「星期四中午」：by noon on Thursday。'],
  ['l1','life','自然搭配','打電話到診所，想預約看診。','I’d like to make an appointment.',['I’d like to do an appointment.','I’d like to make a appointment.'],'英文說 make an appointment；appointment 以母音音素開頭，用 an。','加上「下星期」：for next week。'],
  ['l2','life','不可數名詞','你想問客服能不能多提供一些資訊。','Could you give me more information?',['Could you give me more informations?','Could you give me an information?'],'information 通常不可數；用 more information，不直接加 s 或 an。','換成請對方多提供一些「細節」：more details。'],
  ['l3','life','對話用語','店員問你要不要幫忙，你想先自己看看。','I’m just looking, thanks.',['I just see, thanks.','I’m just watching, thanks.'],'just looking 是逛店時常用的回答，不表示正在監看店裡的某樣東西。','想告訴店員有需要會再問：I’ll let you know if I need help.'],
@@ -152,7 +170,7 @@ function grade(selected,value){
   b.disabled=true;
  }
  const headline=document.createElement('p'), answer=document.createElement('strong');
- headline.textContent=practiceOnly?'發音示範：':correct?'答對了。':'這題的示範答案：';
+ headline.textContent=practiceOnly?'這組辨聽單字：':correct?'答對了。':'這題的示範答案：';
  answer.lang='en'; answer.textContent=target; headline.append(' ',answer);
  const why=document.createElement('p'); why.textContent=tip;
  const practice=document.createElement('p'); practice.textContent=`換你說：${transfer}`;
@@ -177,6 +195,117 @@ $('slow').addEventListener('click',()=>listen(0.68));
 $('next').addEventListener('click',()=>{index++;render();});
 window.addEventListener('pagehide',stopSpeech);
 begin(false);
+const scenes = [
+ ['meeting','職場｜追問會議重點','會議快結束了。你沒聽清楚最後的安排，要問清楚並確認誰負責下一步。',[
+  ['請同事重說最後一點。',null,'Could you go over that last point again?','Could you go to the last point again?','go over 是重講或一起看過一遍；go to 是去某處或跳到某個位置。'],
+  ['聽同事重說，用自己的話確認截止時間。','Sure. We need the revised draft by noon on Thursday.','So the revised draft is due by noon on Thursday, right?','So we can send it any time on Thursday, right?','by noon 表示最遲中午，不是星期四任意時間。用 So… right? 確認你聽懂了。'],
+  ['聽清楚誰負責什麼，再說出你的下一步。','Exactly. Could you update the numbers? I’ll handle the summary.','I’ll update the numbers and send you the draft.','I’ll write the summary and leave the numbers to you.','I’ll handle the summary 表示對方負責摘要；你負責更新數字。']],'把截止日改成星期五下午三點，重新確認期限，再說你會怎麼交付。'],
+ ['handover','職場｜交接未完成事項','你要交班。有一項工作還沒做完，請接班同事確認該怎麼接手。',[
+  ['說明檢查還沒完成。',null,'I haven’t finished the check yet.','I don’t finish the check yet.','have not finished yet 說的是截至目前還沒完成；don’t finish 容易讓人聽成平常不做。'],
+  ['聽對方問的是哪個部分，交代目前進度。','Which part is still open?','The final review is still pending.','The final review has already been signed off.','still open 在這裡是「還沒結案」；pending 表示待處理，signed off 則是已核可。'],
+  ['確認何時追蹤，以及要通知誰。','I’ll review it at two. Who should I let know if there’s a problem?','Please let me know after your two o’clock review if you find anything.','I’ll notify you when you find a problem.','Please let me know 是請對方通知你；after your two o’clock review 是在兩點的檢查之後。']],'換成自己的交接事項，講清楚已完成什麼、剩下什麼、由誰接手。'],
+ ['appointment','生活｜改約看診時間','你原本約了週二看診，現在需要改期。聽清楚新的時間與報到要求。',[
+  ['請櫃檯幫你改期。',null,'I’d like to reschedule my appointment.','I’d like to reserve my appointment again.','reschedule 是更改已安排的時間；reserve 是預留。'],
+  ['你下午有空，選一個合適的時段。','We have Wednesday at ten in the morning or Friday at three in the afternoon.','Friday at three works for me.','Wednesday at ten in the afternoon works for me.','works for me 表示「對我方便」；星期三的選項是上午十點，下午的選項是星期五三點。'],
+  ['用自己的話確認報到時間與要帶的東西。','Please arrive fifteen minutes early and bring a photo ID.','I’ll be there at two forty-five with my photo ID.','I’ll be there at three fifteen with my photo ID.','fifteen minutes early 是提前十五分鐘；下午三點的預約，兩點四十五分到。']],'試著改約一個你真的方便的時間，並再問一次報到要求。'],
+ ['return','生活｜換貨或退款','你買的上衣尺寸不合，想到店裡換貨。對方沒有你要的尺寸。',[
+  ['向店員說明你想換小一號。',null,'Could I exchange this for a smaller size?','Could I change this to more small?','exchange A for B 是把 A 換成 B；small 的比較級是 smaller。'],
+  ['聽清楚缺貨情況，再詢問退款。','I’m sorry. The smaller size is sold out, but we can check another store.','Could I get a refund instead?','Great, I’ll take the smaller one now.','sold out 是賣完了；instead 表示改採另一個做法。'],
+  ['回覆店員需要的東西，完成退款流程。','Of course. Do you have the receipt and the card you paid with?','Yes, here’s the receipt, and this is the card I used.','Yes, here’s my ID and a different card.','the card you paid with 指原付款的那張卡；receipt 是收據，不是身分證。']],'把上衣換成另一個商品，說清楚問題，再選擇換貨或退款。'],
+ ['train','旅行｜車站臨時換月台','你要搭車，但原來的月台沒有列車。問清楚新月台、路線和時間。',[
+  ['詢問你的車現在從哪個月台出發。',null,'Which platform does the train leave from now?','Which platform the train leaves from now?','直接問句用 does，主要動詞用原形 leave。'],
+  ['聽完月台與走法，用自己的話確認。','Platform six. Take the stairs down and go through the passage.','So I go downstairs and through the passage to platform six?','So I go upstairs to platform six?','take the stairs down 是下樓；through the passage 是穿過通道。'],
+  ['現在是兩點三十五分。聽完再確認還剩多久。','That’s right. The train departs at two forty.','Okay, I have five minutes. Thank you.','Okay, I have forty minutes. Thank you.','two forty 是兩點四十分，不是還有四十分鐘；從兩點三十五分起算只剩五分鐘。']],'換成你熟悉的車站，練習說出月台、走法與發車時間。'],
+ ['hotel','旅行｜飯店報到與寄放行李','你提早到飯店，房間還沒準備好。問能否先放行李，並確認何時回來。',[
+  ['出示自己的姓氏，告知櫃檯你有訂房。',null,'Hi, I have a reservation under the name Lin.','Hi, I have a reservation in the name is Lin.','under the name… 表示預訂登記在哪個名字下。'],
+  ['聽完現在能不能入住，再問是否可以寄放行李。','Your room isn’t ready yet. Check-in starts at three.','Could you hold my luggage until check-in?','Can I check in right away?','isn’t ready yet 表示現在還不能入住；hold my luggage 是替我暫時保管行李。'],
+  ['確認行李在哪裡領，以及需要帶什麼。','Sure. Keep this claim ticket and show it at the front desk when you come back.','So I show this ticket at the front desk to pick up my luggage?','So I leave the ticket here and pick up my luggage upstairs?','claim ticket 是領取憑證；keep this 指你要保留它，回來在櫃檯出示。']],'用自己的姓氏辦入住，接著問寄放行李及領取方式。']
+];
+const ROLE_KEY = 'english-like-a-native:dialogue-v1';
+let finished = {};
+try {
+ const old = JSON.parse(localStorage.getItem(ROLE_KEY) || '{}');
+ if(old && typeof old==='object') for(const [id] of scenes) if(old[id]===true) finished[id]=true;
+} catch(e){storage=false; saveNote();}
+let sceneIndex=0, turnIndex=0, misses=0, disclosed=false, roleDone=false, passed=false, rolePhase=0;
+const scene = ()=>scenes[sceneIndex];
+const turn = ()=>scene()[3][turnIndex];
+function txt(id,value){$(id).textContent=value;}
+function show(id,value){$(id).hidden=!value;}
+function roleHeader(){txt('roleCount',`完成 ${Object.keys(finished).length}／${scenes.length} 段`);}
+function roleClearAudio(){rolePhase++; stopSpeech(); txt('audioMsg',''); txt('roleAudioMsg','');}
+function sayRole(text,rate){
+ const phase=++rolePhase;
+ const msg=$('roleAudioMsg'); msg.textContent='';
+ if(!hasSpeech){msg.textContent='這個瀏覽器無法播放英語，請按「顯示英文逐字稿」。';return;}
+ stopSpeech();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=rate;
+ const voice=synth.getVoices().find(v=>v.localService&&v.lang.toLowerCase()==='en-us');if(voice)u.voice=voice;
+ u.onerror=e=>{if(phase===rolePhase&&!['canceled','interrupted'].includes(e.error))msg.textContent='目前無法朗讀，請改用英文逐字稿。';};
+ synth.speak(u);
+}
+function renderRole(focus=true){
+ const [,label,context,steps,transfer]=scene();
+ roleClearAudio();roleHeader(); passed=false;disclosed=false;
+ txt('roleLabel',label);txt('roleContext',context);txt('rolePosition',roleDone?'完成':`第 ${turnIndex+1}／${steps.length} 回合`);
+ $('roleChoices').replaceChildren();txt('roleFeedback','');show('roleChoices',false);show('roleActions',!roleDone);show('roleNext',false);show('roleModel',false);show('roleRecap',roleDone);show('roleRetry',roleDone);show('roleOpen',!roleDone);show('roleTranscript',false);
+ if(roleDone){
+  const strong=document.createElement('strong');strong.textContent='換成自己的情境';
+  const prompt=document.createElement('p');prompt.textContent=transfer;
+  const advice=document.createElement('p');advice.textContent=misses?'剛才有些回合重選過。重練時先不看選項，試著直接接話。':'試著不看選項，把三回合重新說一次。';
+  $('roleRecap').replaceChildren(strong,prompt,advice);
+  txt('rolePrompt','完成這段對話');
+ }else{
+  const [task,line]=turn();
+  txt('rolePrompt',task);txt('roleTranscript',line||'');
+  show('roleAudio',Boolean(line&&hasSpeech));show('roleSlow',Boolean(line&&hasSpeech));show('roleText',Boolean(line));
+  txt('roleText','顯示英文逐字稿');$('roleText').setAttribute('aria-expanded','false');
+  txt('roleCue',line?(hasSpeech?'先聽對方說什麼，再試著用英文回答。':'無法朗讀時，可先看英文逐字稿，再試著接話。'):'輪到你先開口。先說一次，再看選項。');
+ }
+ if(focus)$('rolePrompt').focus();
+}
+function startRole(focus=true){turnIndex=0;misses=0;roleDone=false;renderRole(focus);}
+function roleOptions(){
+ if(roleDone||!$('roleChoices').hidden)return;
+ const [,,model,other,tip]=turn();
+ show('roleOpen',false);show('roleChoices',true);
+ for(const value of shuffle([model,other])){
+  const b=document.createElement('button');b.type='button';b.lang='en';b.textContent=value;
+  b.addEventListener('click',()=>{
+   if(passed)return;
+   if(value!==model){misses++;b.disabled=true;b.className='incorrect';txt('roleFeedback',`這句沒有對上情境。${tip} 再試一次。`);$('roleChoices').querySelector('button:not(:disabled)').focus();return;}
+   passed=true;for(const ob of $('roleChoices').children)ob.disabled=true;
+   b.className='correct';txt('roleFeedback',`這句接得上。${tip}`);
+   show('roleModel',hasSpeech);show('roleNext',true);txt('roleNext',turnIndex+1===scene()[3].length?'完成對話':'繼續對話');$(hasSpeech?'roleModel':'roleNext').focus();
+  });$('roleChoices').append(b);
+ }
+ $('roleChoices').firstElementChild.focus();
+}
+function advanceRole(){
+ if(!passed||roleDone)return;
+ if(turnIndex+1===scene()[3].length){
+  roleDone=true;finished[scene()[0]]=true;
+  try{localStorage.setItem(ROLE_KEY,JSON.stringify(finished));}catch(e){storage=false;saveNote();}
+ }else{turnIndex++;}
+ renderRole();
+}
+function changeMode(role,focus=true){
+ roleClearAudio();show('rolePractice',role);show('singleSettings',!role);show('singlePractice',!role);
+ $('modeRole').setAttribute('aria-pressed',String(role));$('modeSingle').setAttribute('aria-pressed',String(!role));
+ if(focus){$(role?'roleTopic':'topic').focus();if(!role)counts();}
+}
+for(const [i,row] of scenes.entries()) $('roleTopic').append(new Option(row[1],String(i)));
+$('roleTopic').addEventListener('change',()=>{sceneIndex=Number($('roleTopic').value);startRole();});
+$('modeRole').addEventListener('click',()=>changeMode(true));$('modeSingle').addEventListener('click',()=>changeMode(false));
+$('roleOpen').addEventListener('click',roleOptions);
+$('roleAudio').addEventListener('click',()=>sayRole(turn()[1],0.92));
+$('roleSlow').addEventListener('click',()=>sayRole(turn()[1],0.68));
+$('roleModel').addEventListener('click',()=>sayRole(turn()[2],0.92));
+$('roleText').addEventListener('click',()=>{
+ disclosed=!disclosed;show('roleTranscript',disclosed);txt('roleText',disclosed?'隱藏英文逐字稿':'顯示英文逐字稿');$('roleText').setAttribute('aria-expanded',String(disclosed));
+});
+$('roleNext').addEventListener('click',advanceRole);
+$('roleRetry').addEventListener('click',()=>startRole());
+startRole(false);changeMode(true,false);
 </script>
 </body>
 </html>
