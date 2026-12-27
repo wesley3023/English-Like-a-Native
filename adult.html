@@ -14,7 +14,7 @@
 .mode button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}#roleChoices{display:grid;gap:.55rem;margin-block:.9rem}#roleChoices button{text-align:start;font-weight:550}#roleChoices .correct{background:var(--soft);border-color:var(--accent);opacity:1}#roleChoices .incorrect{background:var(--warn-bg);color:var(--warn);border-color:var(--warn);opacity:1}#roleTranscript,#roleRecap,#roleFeedback:not(:empty){background:var(--soft);border-radius:.7rem;padding:.75rem;margin-block:.75rem}#roleRecap p:last-child{margin:0}#roleAudioMsg:empty,#roleFeedback:empty{margin:0}#roleOpen{margin-block-start:.7rem}
 .speakSwitch{margin-block:.75rem}.speakSwitch button[aria-pressed="true"]{background:var(--soft);border-color:var(--accent)}#speechHint:not(:empty),#speechReview{border:1px solid var(--line);border-radius:.7rem;padding:.75rem;margin-block:.7rem}#speechReview p:last-child{margin:0}.noteSmall{font-size:.9rem;color:var(--muted);margin-block:.6rem 0}
 .chunkCard{background:var(--soft);padding:.85rem;border-radius:.7rem;margin-block:.8rem}.chunkCard h3{margin-block:0 .4rem}#chunkAudioMsg:empty,#chunkStatus:empty{margin:0}
-.dailyList{padding-inline-start:1.5rem;display:grid;gap:.8rem}.dailyList li{border-block-end:1px solid var(--line);padding-block-end:.65rem}.dailyList li p{margin-block:.15rem .4rem}.dailyBar{display:flex;gap:.7rem;justify-content:space-between;align-items:center}.daily-run #singleSettings,.daily-run #chunkSettings,.daily-run #roleSettings,.daily-run #roleRetry{display:none!important}
+.dailyList{padding-inline-start:1.5rem;display:grid;gap:.8rem}.dailyList li{border-block-end:1px solid var(--line);padding-block-end:.65rem}.dailyList li p{margin-block:.15rem .4rem}.dailyBar{display:flex;gap:.7rem;justify-content:space-between;align-items:center}.daily-run #singleSettings,.daily-run #chunkSettings,.daily-run #roleSettings,.daily-run #roleRetry,.daily-run #roleAlternate,.daily-run #infoSettings{display:none!important}#dailyContinue{margin-block:.2rem .7rem}
 .infoField{display:grid;gap:.22rem;margin-block:.85rem}.infoField label{font-weight:700}.infoField input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:.55rem;min-block-size:44px;inline-size:100%;max-inline-size:20rem;padding:.42rem .6rem}.infoField input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.infoField small{color:var(--muted)}#infoAudioMsg:empty,#infoFeedback:empty{margin:0}
 </style>
 </head>
@@ -28,9 +28,10 @@
 <section id="dailyHome" class="panel" aria-labelledby="dailyTitle" hidden>
  <div class="topline"><span id="dailyProgress" class="chip"></span><span id="dailyDate" class="quiet"></span></div>
  <h2 id="dailyTitle" tabindex="-1">今天練什麼？</h2>
- <p class="quiet">先回想片語、再複習一題，最後用一段對話把英文說出來。不用自己挑題。</p>
- <ol id="dailyList" class="dailyList"></ol>
+ <p class="quiet">先回想片語，再複習單句和關鍵聽力，最後用一段對話把英文說出來。</p>
+ <button id="dailyContinue" type="button" class="primary" hidden></button>
  <p id="dailyResult" class="quiet"></p>
+ <ol id="dailyList" class="dailyList"></ol>
 </section>
 <section id="dailyBar" class="panel dailyBar" aria-label="今日練習進度" hidden><span id="dailyBarCopy" class="quiet" role="status"></span><button id="dailyBack" type="button">回今日練習</button></section>
 <section id="rolePractice" aria-label="情境對話">
@@ -80,7 +81,7 @@
  </div>
 </section>
 <section id="infoPractice" hidden aria-label="關鍵聽力">
- <div class="panel"><div class="counts"><span id="infoCounts" class="chip"></span></div><div class="bar"><label><span>想練哪種關鍵資訊？</span><select id="infoTopic"><option value="all">全部</option><option value="time">時間與期限</option><option value="number">號碼與金額</option><option value="place">方向與地點</option><option value="retry">只練上次答錯</option></select></label><button id="infoRestart" type="button">重選本組</button></div></div>
+ <div class="panel" id="infoSettings"><div class="counts"><span id="infoCounts" class="chip"></span></div><div class="bar"><label><span>想練哪種關鍵資訊？</span><select id="infoTopic"><option value="all">全部</option><option value="time">時間與期限</option><option value="number">號碼與金額</option><option value="place">方向與地點</option><option value="retry">只練上次答錯</option></select></label><button id="infoRestart" type="button">重選本組</button></div></div>
  <div class="panel" aria-labelledby="infoTitle">
   <div class="topline"><span class="chip">聽到再填</span><span id="infoPosition" class="quiet"></span></div><h2 id="infoTitle" tabindex="-1"></h2><p id="infoCue" class="quiet"></p>
   <div id="infoControls" class="actions"><button id="infoListen" type="button">聽語音</button><button id="infoSlow" type="button">慢速聽</button><button id="infoText" type="button" aria-expanded="false" aria-controls="infoTranscript">顯示英文逐字稿</button></div>
@@ -431,11 +432,11 @@ function resetSpeechTurn(){
  comparing=false; show('speechReview',false);show('speechRate',false);show('speechHint',false);show('speechCompare',true);show('speechHintButton',true);show('roleModel',false);txt('speechStatus','');
  $('speechHintButton').setAttribute('aria-expanded','false');txt('speechHintButton','給我一點提示');txt('speechHint',turn()[4]);
 }
-function setChallenge(value,switchedScene=null){
+function setChallenge(value,switchedScene=null,switchedBranch=null){
  const wasAdaptive=adaptive;adaptive=value==='adaptive';challenge=Boolean(value);
  if(switchedScene!==null) sceneIndex=switchedScene;
  else if(adaptive!==wasAdaptive)sceneIndex=0;
- roleTopics();if(adaptive)branchIndex=pickBranch();
+ roleTopics();if(adaptive)branchIndex=switchedBranch===null?pickBranch():switchedBranch;
  $('roleGuided').setAttribute('aria-pressed',String(!challenge));$('roleChallenge').setAttribute('aria-pressed',String(challenge&&!adaptive));$('roleAdaptive').setAttribute('aria-pressed',String(adaptive));startRole();
 }
 $('roleGuided').addEventListener('click',()=>{if(challenge)setChallenge(false);});
@@ -529,33 +530,60 @@ $('chunkSound').addEventListener('click',()=>chunkSay(0.92));$('chunkSlow').addE
 $('modeChunks').addEventListener('click',()=>leaveDaily('chunks'));
 chunkStart(false);
 const DAILY_KEY='english-like-a-native:daily-v1';
-const dailyKinds=['chunks','single','role'];
-const dailyCopy={chunks:['暖身｜實用片語','先想怎麼說，再翻卡。優先帶入到期的片語。'],single:['複習｜單句或辨聽','優先練到期的題目。沒有到期題時，先補還沒練過的題。'],role:['應用｜情境對話','把對話說完。提示版做過了，就換同情境的開口挑戰。']};
-let dailyPlan=null, dailyActive=null;
+const dailyKinds=['chunks','single','info','role'];
+const dailyCopy={
+ chunks:['暖身｜實用片語','先想怎麼說，再翻卡。優先帶入到期的片語。'],
+ single:['複習｜單句或辨聽','優先練到期的題目。沒有到期題時，先補還沒練過的題。'],
+ info:['聽力｜抓住關鍵資訊','聽一段語音，填兩個重點。優先重練上次聽錯的題。'],
+ role:['應用｜情境對話','把對話說完。從提示練習進展到開口挑戰和臨場應變。']
+};
+const dailyInfoLabels={clear:'純聽答對',retry:'純聽待重練',text:'文字輔助完成'};
+const branchOptions=adaptiveScenes.flatMap(([id,,,choices],sceneNo)=>choices.map(([branch],branchNo)=>({id,branch,sceneNo,branchNo})));
+let dailyPlan=null,dailyActive=null;
 function localDay(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function dayNumber(day){return Math.floor(new Date(`${day}T12:00:00Z`).getTime()/MS);}
+function rotateAt(rows,day){const n=rows.length;return rows[((dayNumber(day)%n)+n)%n];}
 function dailyIds(rows,book,n){
  const now=Date.now();
  const priority=id=>book[id]?book[id].due<=now?0:2:1;
  return [...rows].sort((a,b)=>(priority(a[0])-priority(b[0]))||((book[a[0]]?.due||0)-(book[b[0]]?.due||0))).slice(0,n).map(r=>r[0]);
 }
+function dailyListen(day){
+ const wrong=infoItems.filter(([id])=>infoRecords[id]===false), fresh=infoItems.filter(([id])=>infoRecords[id]===undefined);
+ return [rotateAt(wrong.length?wrong:fresh.length?fresh:infoItems,day)[0]];
+}
+function dailyRole(day){
+ const corePractice=scenes.find(([id])=>finished[id]&&!spokenScenes[id])||scenes.find(([id])=>!finished[id]);
+ const untried=branchOptions.filter(({branch})=>!adaptiveBook[branch]);
+ if(untried.length&&(!corePractice||Object.keys(spokenScenes).length>Object.keys(adaptiveBook).length)){
+  const {id,branch}=rotateAt(untried,day);return {scene:id,branch,challenge:true};
+ }
+ if(corePractice)return {scene:corePractice[0],branch:null,challenge:Boolean(finished[corePractice[0]])};
+ const items=[...scenes.map(([id])=>({id,branch:null})),...branchOptions];
+ const {id,branch}=rotateAt(items,day);return {scene:id,branch,challenge:true};
+}
 function newDay(day){
- let i=scenes.findIndex(([id])=>finished[id]&&!spokenScenes[id]);
- if(i<0)i=scenes.findIndex(([id])=>!finished[id]);
- if(i<0)i=new Date(`${day}T12:00:00Z`).getTime();
- const sceneNo=i<scenes.length?i:Math.floor(i/MS)%scenes.length;
- return {day, chunks:dailyIds(chunks,chunkRecords,2), single:dailyIds(lessons,records,1), scene:scenes[sceneNo][0], challenge: Boolean(finished[scenes[sceneNo][0]]), done:{chunks:[],single:[],role:[]}};
+ return {day,chunks:dailyIds(chunks,chunkRecords,2),single:dailyIds(lessons,records,1),info:dailyListen(day),...dailyRole(day),infoResult:null,done:{chunks:[],single:[],info:[],role:[]}};
 }
-function validDay(p,day){
- const ids=(items,n,rows)=>Array.isArray(items)&&items.length===n&&new Set(items).size===n&&items.every(id=>rows.some(row=>row[0]===id));
- return p&&p.day===day&&ids(p.chunks,2,chunks)&&ids(p.single,1,lessons)&&scenes.some(s=>s[0]===p.scene)&&typeof p.challenge==='boolean'&&p.done&&dailyKinds.every(k=>{const list=p.done[k],allowed=k==='role'?[p.scene]:p[k];return Array.isArray(list)&&new Set(list).size===list.length&&list.every(id=>allowed.includes(id));});
-}
+function dailyAllowed(p,kind){return kind==='role'?[p.branch||p.scene]:p[kind];}
 function keepDay(){try{localStorage.setItem(DAILY_KEY,JSON.stringify(dailyPlan));}catch(e){storage=false;saveNote();}}
+function restoreDay(p,day){
+ const ids=(items,n,rows)=>Array.isArray(items)&&items.length===n&&new Set(items).size===n&&items.every(id=>rows.some(row=>row[0]===id));
+ const matches=(kind)=>{const list=p.done?.[kind],allowed=dailyAllowed(p,kind);return Array.isArray(list)&&new Set(list).size===list.length&&list.every(id=>allowed.includes(id));};
+ if(!p||p.day!==day||!ids(p.chunks,2,chunks)||!ids(p.single,1,lessons)||typeof p.challenge!=='boolean')return null;
+ if(p.branch?(!p.challenge||!branchOptions.some(r=>r.branch===p.branch&&r.id===p.scene)):!scenes.some(s=>s[0]===p.scene))return null;
+ if(!['chunks','single','role'].every(matches))return null;
+ if(!ids(p.info,1,infoItems)||!matches('info')){p.info=dailyListen(day);p.done.info=[];p.infoResult=null;}
+ if(!Object.hasOwn(dailyInfoLabels,p.infoResult))p.infoResult=null;
+ p.branch=p.branch||null;
+ return p;
+}
 function ensureDay(){
  const day=localDay();if(dailyPlan?.day===day)return;
  let saved;try{saved=JSON.parse(localStorage.getItem(DAILY_KEY)||'null');}catch(e){storage=false;saveNote();}
- dailyPlan=validDay(saved,day)?saved:newDay(day);keepDay();
+ dailyPlan=restoreDay(saved,day)||newDay(day);keepDay();
 }
-function goal(kind){return kind==='role'?1:dailyPlan[kind].length;}
+function goal(kind){return dailyAllowed(dailyPlan,kind).length;}
 function dailyComplete(kind){return dailyPlan.done[kind].length===goal(kind);}
 function renderDaily(){
  ensureDay();const completed=dailyKinds.filter(dailyComplete).length;
@@ -565,38 +593,48 @@ function renderDaily(){
   const item=document.createElement('li'),head=document.createElement('strong'),details=document.createElement('p'),button=document.createElement('button');
   head.textContent=dailyCopy[kind][0];details.className='quiet';
   const count=`${dailyPlan.done[kind].length}／${goal(kind)}`;
-  details.textContent=kind==='role'?`${dailyCopy[kind][1]} 本次：${scenes.find(s=>s[0]===dailyPlan.scene)[1]}（${dailyPlan.challenge?'開口挑戰':'提示練習'}）。`:`${dailyCopy[kind][1]} 進度：${count}。`;
+  if(kind==='role'){
+   const choices=dailyPlan.branch?adaptiveScenes:scenes;
+   const label=dailyPlan.branch?'臨場應變':dailyPlan.challenge?'開口挑戰':'提示練習';
+   details.textContent=`${dailyCopy[kind][1]} 本次：${choices.find(s=>s[0]===dailyPlan.scene)[1]}（${label}）。`;
+  }else if(kind==='info'&&dailyPlan.infoResult){details.textContent=`本次結果：${dailyInfoLabels[dailyPlan.infoResult]}。`;}
+  else {details.textContent=`${dailyCopy[kind][1]} 進度：${count}。`;}
   button.type='button';button.textContent=dailyComplete(kind)?'已完成':dailyPlan.done[kind].length?'繼續這段':'開始這段';button.disabled=dailyComplete(kind);button.setAttribute('aria-label',`${button.textContent}：${dailyCopy[kind][0]}`);button.dataset.dailyKind=kind;
   button.addEventListener('click',()=>launchDaily(kind));item.append(head,details,button);list.append(item);
  }
- txt('dailyResult',completed===dailyKinds.length?'今天的練習已完成。想多練，可以切換到任何模式。':'可以依序做，也可以先從最想練的一段開始。');
+ const next=$('dailyContinue'), missing=dailyKinds.find(kind=>!dailyComplete(kind));
+ show('dailyContinue',Boolean(missing));if(missing){txt('dailyContinue',`${completed?'繼續':'開始'}：${dailyCopy[missing][0]}`);next.onclick=()=>launchDaily(missing);}
+ txt('dailyResult',missing?'也可以下方選擇你今天最想練的一段。':'今天的練習已完成。想多練，可以切換到任何模式。');
 }
 function dailyBar(){
  show('dailyBar',Boolean(dailyActive));document.documentElement.classList.toggle('daily-run',Boolean(dailyActive));
  if(dailyActive){txt('dailyBarCopy',`${dailyCopy[dailyActive][0]}：${dailyPlan.done[dailyActive].length}／${goal(dailyActive)}`);txt('dailyBack',dailyComplete(dailyActive)?'完成，回今日練習':'回今日練習');}
 }
 function launchDaily(kind){
- ensureDay();if(dailyComplete(kind))return;
+ const priorDay=dailyPlan?.day;ensureDay();if(dailyPlan.day!==priorDay)renderDaily();if(!dailyKinds.includes(kind)||dailyComplete(kind))return;
  dailyActive=kind;changeMode(kind,false);
  if(kind==='chunks'){
   chunkQueue=dailyPlan.chunks.filter(id=>!dailyPlan.done.chunks.includes(id)).map(id=>chunks.find(r=>r[0]===id));chunkIndex=0;txt('chunkStatus','');chunkRender();
  }else if(kind==='single'){
-  queue=dailyPlan.single.filter(id=>!dailyPlan.done.single.includes(id)).map(id=>lessons.find(r=>r[0]===id));index=0;reviewed=0;render();
+  queue=dailyPlan.single.map(id=>lessons.find(r=>r[0]===id));index=0;reviewed=0;render();
+ }else if(kind==='info'){
+  infoQueue=dailyPlan.info.map(id=>infoItems.find(r=>r[0]===id));infoIndex=0;infoRender();
+ }else if(dailyPlan.branch){
+  const {sceneNo,branchNo}=branchOptions.find(r=>r.branch===dailyPlan.branch);setChallenge('adaptive',sceneNo,branchNo);
  }else{
   setChallenge(dailyPlan.challenge,scenes.findIndex(s=>s[0]===dailyPlan.scene));
  }
  dailyBar();
 }
-function recordDaily(kind,id){
- if(dailyActive!==kind||dailyComplete(kind)||dailyPlan.done[kind].includes(id))return;
- if(!(kind==='role'?[dailyPlan.scene]:dailyPlan[kind]).includes(id))return;
- dailyPlan.done[kind].push(id);keepDay();dailyBar();
+function recordDaily(kind,id,infoResult=null){
+ if(dailyActive!==kind||dailyComplete(kind)||dailyPlan.done[kind].includes(id)||!dailyAllowed(dailyPlan,kind).includes(id))return;
+ dailyPlan.done[kind].push(id);if(kind==='info')dailyPlan.infoResult=infoResult;keepDay();dailyBar();
 }
 function leaveDaily(mode){
  const old=dailyActive;dailyActive=null;dailyBar();
- // Restore a normal queue if the learner leaves a daily round mid-practice.
  if(old==='chunks')chunkStart(false);
  if(old==='single')begin(false);
+ if(old==='info')infoStart(false);
  if(old==='role')startRole(false);
  changeMode(mode);
 }
@@ -631,14 +669,14 @@ const infoItems=[
 const INFO_KEY='english-like-a-native:info-v1';
 let infoRecords={};
 try{const saved=JSON.parse(localStorage.getItem(INFO_KEY)||'{}');if(saved&&typeof saved==='object')for(const [id] of infoItems)if(typeof saved[id]==='boolean')infoRecords[id]=saved[id];}catch(e){storage=false;saveNote();}
-let infoQueue=[], infoIndex=0, infoPhase=0, infoHeard=false, infoUsedText=false, infoGraded=false;
+let infoQueue=[], infoIndex=0, infoPhase=0, infoHeard=false, infoUsedText=false, infoGraded=false, infoLastResult=null;
 function infoTotals(){const values=Object.values(infoRecords);txt('infoCounts',`純聽答對 ${values.filter(Boolean).length}／${infoItems.length} 題・待重練 ${values.filter(x=>!x).length} 題`);}
 function infoStart(focus=true){
  const filter=$('infoTopic').value;infoQueue=infoItems.filter(r=>filter==='all'||(filter==='retry'?infoRecords[r[0]]===false:r[1]===filter));
  infoIndex=0;infoRender(focus);
 }
 function infoRender(focus=true){
- infoPhase++;stopSpeech();infoHeard=false;infoUsedText=false;infoGraded=false;infoTotals();
+ infoPhase++;stopSpeech();infoHeard=false;infoUsedText=false;infoGraded=false;infoLastResult=null;infoTotals();
  const row=infoQueue[infoIndex];txt('infoPosition',row?`第 ${infoIndex+1}／${infoQueue.length} 題`:'');
  txt('infoTitle',row?row[2]:infoQueue.length?'本組練完了':'目前沒有待重練題目');
  txt('infoCue',row?(hasSpeech?'先聽語音，再填關鍵資訊。可重播或慢速聽。只有聽完且沒看逐字稿的作答，才列入純聽紀錄。':'這個瀏覽器無法朗讀。可改看逐字稿練習，不會計入純聽紀錄。'):'可切換主題，再練時間、號碼或地點。');
@@ -681,19 +719,19 @@ function infoCheck(event){
  const missing=inputs.find(i=>!i.value.trim());if(missing){txt('infoFeedback','先填完兩個欄位再核對。');missing.focus();return;}
  if(hasSpeech&&!infoHeard&&!infoUsedText){txt('infoFeedback','請先聽完整段語音，或打開逐字稿再練。');$('infoListen').focus();return;}
  const answers=row[4].map(([label,type,model,variants],i)=>({label,model,ok:[model,...(variants||[])].some(v=>infoNormalize(v,type,label)===infoNormalize(inputs[i].value,type,label))}));
- const independent=infoHeard&&!infoUsedText, all=answers.every(a=>a.ok);infoGraded=true;
+ const independent=infoHeard&&!infoUsedText, all=answers.every(a=>a.ok);infoGraded=true;infoLastResult=independent?(all?'clear':'retry'):'text';
  if(independent){infoRecords[row[0]]=all;try{localStorage.setItem(INFO_KEY,JSON.stringify(infoRecords));}catch(e){storage=false;saveNote();}}
  const list=document.createElement('ul');
  for(const [i,a] of answers.entries()){
   const li=document.createElement('li');li.textContent=`${a.ok?'答對':'再留意'}｜${a.label}：${a.model}`;list.append(li);inputs[i].readOnly=true;
  }
  const note=document.createElement('p');note.textContent=independent?(all?'兩項都答對。':'已列入「只練上次答錯」。'):'這次是逐字稿或文字練習，不列入純聽紀錄。';
- $('infoFeedback').replaceChildren(list,note);show('infoSubmit',false);show('infoNext',true);txt('infoNext',infoIndex+1===infoQueue.length?'看本組結果':'下一題');$('infoNext').focus();infoTotals();
+ $('infoFeedback').replaceChildren(list,note);show('infoSubmit',false);show('infoNext',true);txt('infoNext',dailyActive==='info'?'完成，回今日練習':infoIndex+1===infoQueue.length?'看本組結果':'下一題');$('infoNext').focus();infoTotals();recordDaily('info',row[0],infoLastResult);
 }
 $('infoTopic').addEventListener('change',()=>infoStart());$('infoRestart').addEventListener('click',()=>infoStart());
 $('infoListen').addEventListener('click',()=>infoPlay(0.95));$('infoSlow').addEventListener('click',()=>infoPlay(0.68));
 $('infoText').addEventListener('click',()=>{const open=$('infoTranscript').hidden;show('infoTranscript',open);infoTextLabel(open);if(open&&!infoGraded)infoUsedText=true;});
-$('infoForm').addEventListener('submit',infoCheck);$('infoNext').addEventListener('click',()=>{if(infoGraded){infoIndex++;infoRender();}});
+$('infoForm').addEventListener('submit',infoCheck);$('infoNext').addEventListener('click',()=>{if(infoGraded){if(dailyActive==='info'){leaveDaily('daily');return;}infoIndex++;infoRender();}});
 $('modeInfo').addEventListener('click',()=>leaveDaily('info'));
 infoStart(false);
 startRole(false);changeMode('role',false);
