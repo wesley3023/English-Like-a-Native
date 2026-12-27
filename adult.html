@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-Hant" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="為中文母語成人設計的情境英語練習：先試著說，再看選項，最後聽示範。">
+<title>成人情境英語｜像母語者一樣學英語</title>
+<style>
+:root{--bg:#edf3f2;--panel:#fff;--ink:#172b31;--muted:#425b62;--accent:#00695d;--on:#fff;--soft:#dff4ed;--line:#a8bcbb;--warn:#842f21;--warn-bg:#ffede7;--focus:#914500;--shadow:#163f3a14;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#102221;--panel:#1b302f;--ink:#f0faf8;--muted:#b9d0cb;--accent:#8ce7d1;--on:#0b2822;--soft:#25453d;--line:#597773;--warn:#ffb6a4;--warn-bg:#4e2d27;--focus:#ffc17c;--shadow:transparent;color-scheme:dark}}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.6}main{max-inline-size:48rem;margin-inline:auto;padding:1.25rem clamp(1rem,4vw,2rem) 3rem}a{color:var(--accent);text-underline-offset:.2em}h1,h2,p{margin-block:0 .75rem}h1{font-size:clamp(2rem,7vw,3.3rem);line-height:1.12;letter-spacing:.02em;margin-block:.4rem .65rem}h2{font-size:clamp(1.25rem,4vw,1.55rem);line-height:1.4}.lede,.quiet{color:var(--muted)}.eyebrow{font-size:.84rem;font-weight:750;letter-spacing:.12em;color:var(--accent);margin-block:1.5rem 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:1.1rem;padding:clamp(1rem,4vw,1.55rem);margin-block:1rem;box-shadow:0 9px 24px var(--shadow)}.bar,.actions,.counts{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}.bar{align-items:end}.bar label span{display:block;font-weight:700}.bar label{flex:1 1 12rem}.counts{font-size:.88rem;margin-block:0 .8rem}.chip{display:inline-block;background:var(--soft);border-radius:1rem;padding:.12rem .62rem;font-weight:700}.topline{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-block-end:.7rem}.quiet{font-size:.9rem}button,select{font:inherit;border:1px solid var(--line);border-radius:.7rem;min-block-size:44px;padding:.45rem .8rem;background:var(--panel);color:var(--ink)}button{cursor:pointer;font-weight:650}select{inline-size:100%}button:hover:not(:disabled){border-color:var(--accent);background:var(--soft)}button.primary{color:var(--on);background:var(--accent);border-color:var(--accent)}button.primary:hover:not(:disabled){color:var(--ink);background:var(--soft)}button:disabled{opacity:.68;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}#choices{display:grid;gap:.55rem;margin-block:.9rem}#choices[hidden]{display:none}#choices button{text-align:start;font-weight:550}#choices .correct{background:var(--soft);border-color:var(--accent);opacity:1}#choices .incorrect{background:var(--warn-bg);color:var(--warn);border-color:var(--warn);opacity:1}#feedback:not(:empty){background:var(--soft);padding:.85rem;border-radius:.7rem;margin-block:.85rem}#feedback p:last-child{margin:0}.note{margin-block-start:.75rem}.sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<main>
+<a href="./index.html">← 回原版沉浸練習</a>
+<p class="eyebrow">為中文母語成人設計</p>
+<h1>成人情境英語</h1>
+<p class="lede">先想自己會怎麼說，再看選項。答題後聽完整句子，跟讀一次，再把關鍵資訊換成自己的。</p>
+<section class="panel" aria-label="練習設定">
+<div class="counts"><span id="seen" class="chip"></span><span id="dueCount" class="chip"></span></div>
+<div class="bar"><label><span>想練什麼？</span><select id="topic"><option value="all">全部情境</option><option value="work">職場溝通</option><option value="life">生活辦事</option><option value="travel">旅行與交通</option><option value="sound">發音辨聽</option><option value="due">到期複習</option></select></label><button id="reset" type="button">重練本組</button></div>
+</section>
+<section class="panel" aria-labelledby="prompt">
+<div class="topline"><span id="tag" class="chip"></span><span id="position" class="quiet"></span></div>
+<h2 id="prompt" tabindex="-1"></h2>
+<p id="instruction" class="quiet"></p>
+<div class="actions"><button id="audio" type="button" hidden>聽題目</button><button id="reveal" class="primary" type="button">我想好了，顯示選項</button></div>
+<div id="choices" hidden></div>
+<div id="feedback" role="status" aria-live="polite"></div>
+<div id="after" class="actions" hidden><button id="listen" type="button">聽示範</button><button id="slow" type="button">慢速聽</button><button id="next" class="primary" type="button">下一題</button></div>
+<p id="audioMsg" role="status" class="quiet note"></p>
+</section>
+<p id="storageNote" class="quiet">不用登入或開麥克風。答題進度只留在本瀏覽器，不會跨裝置同步。朗讀由瀏覽器提供；部分語音需要網路。</p>
+</main>
+<script>
+'use strict';
+// Topic, skill, situation, model, distractors, explanation, transfer prompt.
+const lessons = [
+ ['w1','work','禮貌確認','開會時沒聽清楚最後一點，想請同事再說一遍。','Could you repeat that last point?',['Could you repeat to that last point?','Could you tell the last point again me?'],'repeat 本身就有「再說」的意思；that last point 直接放在 repeat 後面。','把最後一點換成「剛才那個數字」：that number。'],
+ ['w2','work','問句語序','想禮貌地問同事：你知道會議幾點開始嗎？','Do you know when the meeting starts?',['Do you know when does the meeting start?','Do you know when the meeting start?'],'when 放進 Do you know… 裡時，後面用一般語序：the meeting starts。','改問「會議在哪裡開」：where the meeting is。'],
+ ['w3','work','時態搭配','你已經寄出資料，正在回覆同事的催件訊息。','I sent it this morning.',['I send it this morning.','I have send it this morning.'],'在這裡是回報一件已經發生的事；用 send 的過去式 sent。','把時間改成「昨天」：yesterday。'],
+ ['w4','work','母語直譯','同事提議先做小規模測試，你表示同意。','I agree with that.',['I am agree with that.','I agree to that idea with.'],'agree 本身就是動詞；用 I agree，不是 I am agree。','把 that 換成「你的計畫」：your plan。'],
+ ['w5','work','交付期限','你會在星期五下班前把更新寄給同事。','I’ll send you an update by Friday.',['I’ll send you an update until Friday.','I’ll send you an update in Friday.'],'by Friday 表示最遲星期五完成；until 用於持續到某個時間。','改成最遲「星期四中午」：by noon on Thursday。'],
+ ['l1','life','自然搭配','打電話到診所，想預約看診。','I’d like to make an appointment.',['I’d like to do an appointment.','I’d like to make a appointment.'],'英文說 make an appointment；appointment 以母音音素開頭，用 an。','加上「下星期」：for next week。'],
+ ['l2','life','不可數名詞','你想問客服能不能多提供一些資訊。','Could you give me more information?',['Could you give me more informations?','Could you give me an information?'],'information 通常不可數；用 more information，不直接加 s 或 an。','換成請對方多提供一些「細節」：more details。'],
+ ['l3','life','對話用語','店員問你要不要幫忙，你想先自己看看。','I’m just looking, thanks.',['I just see, thanks.','I’m just watching, thanks.'],'just looking 是逛店時常用的回答，不表示正在監看店裡的某樣東西。','想告訴店員有需要會再問：I’ll let you know if I need help.'],
+ ['l4','life','容易混淆','你想向朋友借一支筆。','Could I borrow your pen?',['Could I lend your pen?','Could I borrow you your pen?'],'borrow 是借入；lend 是借出。也可以換主詞，說 Could you lend me your pen?','把 pen 換成「手機充電器」：phone charger。'],
+ ['t1','travel','問路','你剛到陌生車站，想問怎麼去三號月台。','How do I get to platform three?',['How can I go platform three to?','How I can get to platform three?'],'How do I get to…? 可用來問路；地點接在 to 後面。','把地點換成「出口」：the exit。'],
+ ['t2','travel','遇到問題','你已經訂了房，正在飯店櫃檯辦入住。','I have a reservation under the name Lin.',['I have a reservation in the name is Lin.','I have a reserve under the name Lin.'],'reservation 在這裡是名詞；under the name… 表示登記在哪個名字下。','把 Lin 換成自己的姓氏。'],
+ ['t3','travel','表達需求','在餐廳，你想確認這道菜是否含花生。','Does this dish contain peanuts?',['Does this dish contains peanuts?','Does this dish with peanuts?'],'Does 已經帶出第三人稱單數，後面用動詞原形 contain。','把 peanuts 換成「牛奶」：milk。'],
+ ['t4','travel','時間表達','你想問櫃檯：從這裡走到博物館要多久？','How long does it take to walk to the museum?',['How long it takes to walk to the museum?','How much time does it takes to walk to the museum?'],'問所需時間可用 How long does it take to…?；does 後用 take。','把 walk 改成「搭公車」：take the bus；整句可說 How long does it take to get there by bus?'],
+ ['s1','sound','/iː/ 與 /ɪ/','聽一聽：你聽到的是哪一個字？','ship',['sheep'],'ship 的 /ɪ/ 較鬆；sheep 的 /iː/ 較緊。不要只靠音長辨認，也要留意母音音色。','試著交替念 ship、sheep，感受兩個母音。'],
+ ['s2','sound','/r/ 與 /l/','聽一聽：你聽到的是哪一個字？','light',['right'],'light 開頭 /l/ 的舌尖輕碰上排牙齒後方；right 開頭 /r/ 的舌尖通常不碰那裡。','試念 turn right，再念 turn on the light。'],
+ ['s3','sound','/θ/ 與 /s/','聽一聽：你聽到的是哪一個字？','thin',['sin'],'thin 的 /θ/ 可把舌尖輕放在上下門牙之間送氣；sin 的 /s/ 不把舌尖伸到牙齒之間。','試念 a thin line，留意 thin 的起始聲。'],
+ ['s4','sound','字尾子音','聽一聽：你聽到的是哪一個字？','rice',['rise'],'rice 字尾是清音 /s/；rise 字尾是濁音 /z/。不要在子音後另加母音。','交替念 rice、rise；再試用 a bowl of rice 說一遍。'],
+ ['s5','sound','/ɛ/ 與 /æ/','聽一聽：你聽到的是哪一個字？','bad',['bed'],'bad 的 /æ/ 通常比 bed 的 /ɛ/ 張口更大。','比較 That’s bad 和 Go to bed，留意不同的母音。']
+];
+const $ = id => document.getElementById(id);
+const MS = 86400000, KEY = 'english-like-a-native:adult-v1';
+let records = {}, storage = true;
+try {
+ const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+ if (saved && typeof saved === 'object') for (const [id] of lessons) {
+   const r = saved[id];
+   if (r && Number.isInteger(r.stage) && r.stage >= 0 && r.stage <= 4 && Number.isFinite(r.due)) records[id] = r;
+ }
+} catch (e) { storage = false; }
+function saveNote(){ if(!storage) $('storageNote').textContent = '這個瀏覽環境無法保留進度，本次練習仍可使用。不用登入或開麥克風。'; }
+saveNote();
+const synth = window.speechSynthesis;
+const hasSpeech = Boolean(synth && window.SpeechSynthesisUtterance);
+const isDue = id => records[id] && records[id].due <= Date.now();
+const due = () => lessons.filter(([id]) => isDue(id));
+let queue=[], index=0, answered=false, reviewed=0, target='', heard=false;
+function stopSpeech(){ if (hasSpeech) synth.cancel(); }
+function say(english, rate=0.92, markHeard=false){
+ $('audioMsg').textContent = '';
+ if(!hasSpeech){ $('audioMsg').textContent = '瀏覽器不支援朗讀。你仍可看示範句自行跟讀。'; return; }
+ stopSpeech();
+ const u = new SpeechSynthesisUtterance(english);
+ u.lang = 'en-US'; u.rate = rate;
+ const voice = synth.getVoices().find(v => v.localService && v.lang.toLowerCase() === 'en-us');
+ if (voice) u.voice = voice;
+ u.onend = () => { if(markHeard) heard=true; };
+ u.onerror = e => { if (!['canceled','interrupted'].includes(e.error)) $('audioMsg').textContent = '無法朗讀，請確認裝置有可用的英語語音。'; };
+ synth.speak(u);
+}
+function shuffle(values){
+ const a = [...values];
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];}
+ return a;
+}
+function counts(){
+ $('seen').textContent = `練過 ${Object.keys(records).length}／${lessons.length} 題`;
+ $('dueCount').textContent = `到期 ${due().length} 題`;
+}
+function begin(focus=true){
+ const t = $('topic').value;
+ queue = t === 'due' ? due().sort((a,b)=>records[a[0]].due-records[b[0]].due) : lessons.filter(r => t === 'all' || r[1] === t);
+ index=0; reviewed=0; render(focus);
+}
+function render(focus=true){
+ stopSpeech(); answered=false; heard=false; counts();
+ const row = queue[index];
+ $('feedback').replaceChildren(); $('audioMsg').textContent='';
+ $('choices').replaceChildren(); $('choices').hidden=true; $('after').hidden=true;
+ $('audio').hidden=true; $('reveal').hidden=!row;
+ if(!row){
+  $('tag').textContent = queue.length ? '完成' : '間隔複習';
+  $('position').textContent = '';
+  $('prompt').textContent = queue.length ? '本組練完了' : '目前沒有到期的題目';
+  $('instruction').textContent = queue.length ? `本組作答 ${reviewed} 題。可換情境，或重練本組。` : '答錯的題目會在 10 分鐘後回來；答對的題目會隔天或更久再出現。';
+ }else{
+  const [,kind,skill,scenario,model,other] = row;
+  target = kind === 'sound' ? shuffle([model,...other])[0] : model;
+  $('tag').textContent=skill;
+  $('position').textContent=`第 ${index+1}／${queue.length} 題`;
+  $('prompt').textContent=scenario;
+  $('instruction').textContent=kind==='sound' ? (hasSpeech?'可重播。先聽音，再從選項找出聽到的字。':'此瀏覽器沒有朗讀功能。可先看選項，再比較兩個字的發音提示。') : '先用英文說一次，不用管文法是否完美。';
+  $('audio').hidden=kind!=='sound' || !hasSpeech;
+  $('reveal').textContent=kind==='sound'?'顯示辨聽選項':'我想好了，顯示選項';
+ }
+ if(focus) $('prompt').focus();
+}
+function reveal(){
+ const row=queue[index]; if(!row || !$('choices').hidden) return;
+ $('reveal').hidden=true; $('choices').hidden=false;
+ for(const value of shuffle([row[4],...row[5]])){
+  const b=document.createElement('button'); b.type='button'; b.lang='en'; b.textContent=value;
+  b.addEventListener('click',()=>grade(b,value)); $('choices').append(b);
+ }
+ $('choices').firstElementChild.focus();
+}
+function grade(selected,value){
+ if(answered)return;
+ answered=true; reviewed++;
+ const [id,kind,, , , ,tip,transfer]=queue[index], correct=value===target;
+ const prior=records[id];
+ const practiceOnly = kind==='sound' && !heard;
+
+ // Practising early does not advance an already scheduled interval.
+ if (!practiceOnly && (!correct || !prior || isDue(id))){
+  const stage=correct?Math.min((prior?.stage||0)+1,4):0;
+  records[id]={stage,due:Date.now()+[10/1440,1,3,7,14][stage]*MS};
+  try{localStorage.setItem(KEY,JSON.stringify(records));}catch(e){storage=false; saveNote();}
+ }
+ for(const b of $('choices').children){
+  if(!practiceOnly && b.textContent===target){b.classList.add('correct'); b.setAttribute('aria-label',`${b.textContent}（正確答案）`);}
+  else if(!practiceOnly && b===selected)b.classList.add('incorrect');
+  b.disabled=true;
+ }
+ const headline=document.createElement('p'), answer=document.createElement('strong');
+ headline.textContent=practiceOnly?'發音示範：':correct?'答對了。':'這題的示範答案：';
+ answer.lang='en'; answer.textContent=target; headline.append(' ',answer);
+ const why=document.createElement('p'); why.textContent=tip;
+ const practice=document.createElement('p'); practice.textContent=`換你說：${transfer}`;
+ const review=document.createElement('p'); review.className='quiet';
+ review.textContent=practiceOnly?'未完成題目朗讀，這次不列入複習紀錄。':correct?'已保留複習安排。':'已排入複習，10 分鐘後可在「到期複習」再練。';
+ $('feedback').replaceChildren(headline,why,practice,review);
+ $('after').hidden=false; $('listen').hidden=!hasSpeech; $('slow').hidden=!hasSpeech;
+ $('listen').textContent=kind==='sound'?'聽兩個字的差別':'聽示範';
+ $('next').textContent=index+1<queue.length?'下一題':'看本組結果';
+ $('next').focus(); counts();
+}
+function listen(rate){
+ const row=queue[index]; if(!row || !answered)return;
+ say(row[1]==='sound'?[target,...[row[4],...row[5]].filter(s=>s!==target)].join('. '):target,rate);
+}
+$('topic').addEventListener('change',()=>begin());
+$('reset').addEventListener('click',()=>begin());
+$('reveal').addEventListener('click',reveal);
+$('audio').addEventListener('click',()=>say(target,0.92,true));
+$('listen').addEventListener('click',()=>listen(0.92));
+$('slow').addEventListener('click',()=>listen(0.68));
+$('next').addEventListener('click',()=>{index++;render();});
+window.addEventListener('pagehide',stopSpeech);
+begin(false);
+</script>
+</body>
+</html>
