@@ -9,13 +9,14 @@
 <style>
 :root{--bg:#edf3f2;--panel:#fff;--ink:#172b31;--muted:#425b62;--accent:#00695d;--on:#fff;--soft:#dff4ed;--line:#a8bcbb;--warn:#842f21;--warn-bg:#ffede7;--focus:#914500;--shadow:#163f3a14;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#102221;--panel:#1b302f;--ink:#f0faf8;--muted:#b9d0cb;--accent:#8ce7d1;--on:#0b2822;--soft:#25453d;--line:#597773;--warn:#ffb6a4;--warn-bg:#4e2d27;--focus:#ffc17c;--shadow:transparent;color-scheme:dark}}
-[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.6}main{max-inline-size:48rem;margin-inline:auto;padding:1.25rem clamp(1rem,4vw,2rem) 3rem}a{color:var(--accent);text-underline-offset:.2em}h1,h2,p{margin-block:0 .75rem}h1{font-size:clamp(2rem,7vw,3.3rem);line-height:1.12;letter-spacing:.02em;margin-block:.4rem .65rem}h2{font-size:clamp(1.25rem,4vw,1.55rem);line-height:1.4}.lede,.quiet{color:var(--muted)}.eyebrow{font-size:.84rem;font-weight:750;letter-spacing:.12em;color:var(--accent);margin-block:1.5rem 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:1.1rem;padding:clamp(1rem,4vw,1.55rem);margin-block:1rem;box-shadow:0 9px 24px var(--shadow)}.bar,.actions,.counts{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}.bar{align-items:end}.bar label span{display:block;font-weight:700}.bar label{flex:1 1 12rem}.counts{font-size:.88rem;margin-block:0 .8rem}.chip{display:inline-block;background:var(--soft);border-radius:1rem;padding:.12rem .62rem;font-weight:700}.topline{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-block-end:.7rem}.quiet{font-size:.9rem}button,select{font:inherit;border:1px solid var(--line);border-radius:.7rem;min-block-size:44px;padding:.45rem .8rem;background:var(--panel);color:var(--ink)}button{cursor:pointer;font-weight:650}select{inline-size:100%}button:hover:not(:disabled){border-color:var(--accent);background:var(--soft)}button.primary{color:var(--on);background:var(--accent);border-color:var(--accent)}button.primary:hover:not(:disabled){color:var(--ink);background:var(--soft)}button:disabled{opacity:.68;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}#choices{display:grid;gap:.55rem;margin-block:.9rem}#choices[hidden]{display:none}#choices button{text-align:start;font-weight:550}#choices .correct{background:var(--soft);border-color:var(--accent);opacity:1}#choices .incorrect{background:var(--warn-bg);color:var(--warn);border-color:var(--warn);opacity:1}#feedback:not(:empty){background:var(--soft);padding:.85rem;border-radius:.7rem;margin-block:.85rem}#feedback p:last-child{margin:0}.note{margin-block-start:.75rem}.sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;line-height:1.6}main{max-inline-size:48rem;margin-inline:auto;padding:1.25rem clamp(1rem,4vw,2rem) 3rem}a{color:var(--accent);text-underline-offset:.2em}h1,h2,p{margin-block:0 .75rem}h1{font-size:clamp(2rem,7vw,3.3rem);line-height:1.12;letter-spacing:.02em;margin-block:.4rem .65rem}h2{font-size:clamp(1.25rem,4vw,1.55rem);line-height:1.4}.lede,.quiet{color:var(--muted)}.eyebrow{font-size:.84rem;font-weight:750;letter-spacing:.12em;color:var(--accent);margin-block:1.5rem 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:1.1rem;padding:clamp(1rem,4vw,1.55rem);margin-block:1rem;box-shadow:0 9px 24px var(--shadow)}.bar,.actions,.counts{display:flex;gap:.55rem;flex-wrap:wrap;align-items:center}.bar{align-items:end}.bar label span{display:block;font-weight:700}.bar label{flex:1 1 12rem}.counts{font-size:.88rem;margin-block:0 .8rem}.chip{display:inline-block;background:var(--soft);border-radius:1rem;padding:.12rem .62rem;font-weight:700}.topline{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-block-end:.7rem}.quiet{font-size:.9rem}button,select{font:inherit;border:1px solid var(--line);border-radius:.7rem;min-block-size:44px;padding:.45rem .8rem;background:var(--panel);color:var(--ink)}button{cursor:pointer;font-weight:650}select{inline-size:100%}button:hover:not(:disabled){border-color:var(--accent);background:var(--soft)}button.primary{color:var(--on);background:var(--accent);border-color:var(--accent)}button.primary:hover:not(:disabled){color:var(--ink);background:var(--soft)}button:disabled{opacity:.68;cursor:default}button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}#choices{display:grid;gap:.55rem;margin-block:.9rem}#choices[hidden]{display:none}#choices button{text-align:start;font-weight:550}#choices .correct{background:var(--soft);border-color:var(--accent);opacity:1}#choices .incorrect{background:var(--warn-bg);color:var(--warn);border-color:var(--warn);opacity:1}#feedback:not(:empty){background:var(--soft);padding:.85rem;border-radius:.7rem;margin-block:.85rem}#feedback p:last-child{margin:0}.note{margin-block-start:.75rem}.sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
 
 .mode button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}#roleChoices{display:grid;gap:.55rem;margin-block:.9rem}#roleChoices button{text-align:start;font-weight:550}#roleChoices .correct{background:var(--soft);border-color:var(--accent);opacity:1}#roleChoices .incorrect{background:var(--warn-bg);color:var(--warn);border-color:var(--warn);opacity:1}#roleTranscript,#roleRecap,#roleFeedback:not(:empty){background:var(--soft);border-radius:.7rem;padding:.75rem;margin-block:.75rem}#roleRecap p:last-child{margin:0}#roleAudioMsg:empty,#roleFeedback:empty{margin:0}#roleOpen{margin-block-start:.7rem}
 .speakSwitch{margin-block:.75rem}.speakSwitch button[aria-pressed="true"]{background:var(--soft);border-color:var(--accent)}#speechHint:not(:empty),#speechReview{border:1px solid var(--line);border-radius:.7rem;padding:.75rem;margin-block:.7rem}#speechReview p:last-child{margin:0}.noteSmall{font-size:.9rem;color:var(--muted);margin-block:.6rem 0}
 .chunkCard{background:var(--soft);padding:.85rem;border-radius:.7rem;margin-block:.8rem}.chunkCard h3{margin-block:0 .4rem}#chunkAudioMsg:empty,#chunkStatus:empty{margin:0}
 .dailyList{padding-inline-start:1.5rem;display:grid;gap:.8rem}.dailyList li{border-block-end:1px solid var(--line);padding-block-end:.65rem}.dailyList li p{margin-block:.15rem .4rem}.dailyBar{display:flex;gap:.7rem;justify-content:space-between;align-items:center}.daily-run #singleSettings,.daily-run #chunkSettings,.daily-run #roleSettings,.daily-run #roleRetry,.daily-run #roleAlternate,.daily-run #infoSettings{display:none!important}#dailyContinue{margin-block:.2rem .7rem}
 .infoField{display:grid;gap:.22rem;margin-block:.85rem}.infoField label{font-weight:700}.infoField input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:.55rem;min-block-size:44px;inline-size:100%;max-inline-size:20rem;padding:.42rem .6rem}.infoField input:focus-visible{outline:3px solid var(--focus);outline-offset:3px}.infoField small{color:var(--muted)}#infoAudioMsg:empty,#infoFeedback:empty{margin:0}
+.reviewBox{border-block-start:1px solid var(--line);padding-block-start:.75rem;margin-block-start:.9rem}.reviewBox summary{font-weight:750;cursor:pointer;min-block-size:44px;align-content:center;color:var(--accent)}.reviewBox h3{margin-block:.85rem .3rem}.reviewWeek{display:grid;grid-template-columns:repeat(auto-fit,minmax(4.1rem,1fr));gap:.38rem;list-style:none;padding:0;margin-block:.5rem .9rem}.reviewWeek li{border:1px solid var(--line);border-radius:.55rem;padding:.36rem;display:grid;justify-items:center;font-size:.84rem;white-space:nowrap}.reviewWeek .reviewComplete{background:var(--soft);border-color:var(--accent);font-weight:700}.reviewMetrics{line-height:1.5}.reviewMetrics dt{font-weight:700;margin-block-start:.45rem}.reviewMetrics dd{margin-inline-start:0;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -32,6 +33,14 @@
  <button id="dailyContinue" type="button" class="primary" hidden></button>
  <p id="dailyResult" class="quiet"></p>
  <ol id="dailyList" class="dailyList"></ol>
+<details id="dailyReview" class="reviewBox">
+ <summary>學習回顧・下一步</summary>
+ <p id="reviewWeekSummary" class="quiet"></p>
+ <ul id="reviewWeek" class="reviewWeek" aria-label="最近七天的今日練習"></ul>
+ <dl class="reviewMetrics"><dt>關鍵聽力</dt><dd id="reviewListening"></dd><dt>到期複習</dt><dd id="reviewDue"></dd><dt>情境對話</dt><dd id="reviewDialogue"></dd></dl>
+ <p class="quiet">開口挑戰與臨場應變是自評完成紀錄，不是口說分數。週紀錄只顯示此瀏覽器有保留的今日練習。</p>
+ <h3>接下來可以練</h3><p id="reviewReason" class="quiet"></p><button id="reviewAction" type="button" class="primary"></button>
+</details>
 </section>
 <section id="dailyBar" class="panel dailyBar" aria-label="今日練習進度" hidden><span id="dailyBarCopy" class="quiet" role="status"></span><button id="dailyBack" type="button">回今日練習</button></section>
 <section id="rolePractice" aria-label="情境對話">
@@ -566,7 +575,7 @@ function newDay(day){
  return {day,chunks:dailyIds(chunks,chunkRecords,2),single:dailyIds(lessons,records,1),info:dailyListen(day),...dailyRole(day),infoResult:null,done:{chunks:[],single:[],info:[],role:[]}};
 }
 function dailyAllowed(p,kind){return kind==='role'?[p.branch||p.scene]:p[kind];}
-function keepDay(){try{localStorage.setItem(DAILY_KEY,JSON.stringify(dailyPlan));}catch(e){storage=false;saveNote();}}
+function keepDay(){try{localStorage.setItem(DAILY_KEY,JSON.stringify(dailyPlan));}catch(e){storage=false;saveNote();}rememberDaily(dailyPlan);}
 function restoreDay(p,day){
  const ids=(items,n,rows)=>Array.isArray(items)&&items.length===n&&new Set(items).size===n&&items.every(id=>rows.some(row=>row[0]===id));
  const matches=(kind)=>{const list=p.done?.[kind],allowed=dailyAllowed(p,kind);return Array.isArray(list)&&new Set(list).size===list.length&&list.every(id=>allowed.includes(id));};
@@ -605,6 +614,7 @@ function renderDaily(){
  const next=$('dailyContinue'), missing=dailyKinds.find(kind=>!dailyComplete(kind));
  show('dailyContinue',Boolean(missing));if(missing){txt('dailyContinue',`${completed?'繼續':'開始'}：${dailyCopy[missing][0]}`);next.onclick=()=>launchDaily(missing);}
  txt('dailyResult',missing?'也可以下方選擇你今天最想練的一段。':'今天的練習已完成。想多練，可以切換到任何模式。');
+ renderReview();
 }
 function dailyBar(){
  show('dailyBar',Boolean(dailyActive));document.documentElement.classList.toggle('daily-run',Boolean(dailyActive));
@@ -734,6 +744,60 @@ $('infoText').addEventListener('click',()=>{const open=$('infoTranscript').hidde
 $('infoForm').addEventListener('submit',infoCheck);$('infoNext').addEventListener('click',()=>{if(infoGraded){if(dailyActive==='info'){leaveDaily('daily');return;}infoIndex++;infoRender();}});
 $('modeInfo').addEventListener('click',()=>leaveDaily('info'));
 infoStart(false);
+const HISTORY_KEY='english-like-a-native:practice-days-v1';
+const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
+let dayHistory={}, displayedSuggestion=null;
+try{
+ const old=JSON.parse(localStorage.getItem(HISTORY_KEY)||'{}');
+ if(old&&typeof old==='object')for(const [day,n] of Object.entries(old))if(dayPattern.test(day)&&Number.isInteger(n)&&n>=1&&n<=dailyKinds.length)dayHistory[day]=n;
+}catch(e){storage=false;saveNote();}
+function rememberDaily(p){
+ const n=dailyKinds.filter(k=>p.done[k].length===dailyAllowed(p,k).length).length;
+ if(n===0||dayHistory[p.day]===n)return;
+ dayHistory[p.day]=n;
+ const recent=Object.entries(dayHistory).sort(([a],[b])=>b.localeCompare(a)).slice(0,35);
+ dayHistory=Object.fromEntries(recent);
+ try{localStorage.setItem(HISTORY_KEY,JSON.stringify(dayHistory));}catch(e){storage=false;saveNote();}
+}
+function reviewSuggestion(){
+ if(Object.values(infoRecords).includes(false))return {target:'info',label:'重練上次答錯的聽力',reason:'先補聽漏或聽錯的資訊。別看逐字稿，試著把兩個重點都寫下來。'};
+ if(chunks.some(([id])=>chunkDue(id)))return {target:'chunks',label:'複習到期片語',reason:'先試著把中文情境用英文說出來，再翻卡。'};
+ if(due().length)return {target:'single',label:'複習到期單句',reason:'把已經學過、到期的題目先練一次。'};
+ if(dailyPlan&&!dailyComplete('role'))return {target:'dailyRole',label:'開始今天的對話',reason:'先聽懂對方，再自己接下一句；不必跟示範說得一模一樣。'};
+ if(branchOptions.some(r=>!adaptiveBook[r.branch]))return {target:'adaptive',label:'試一種沒練過的回覆',reason:'同樣的情境，對方可能換一種回答。試著不看提示接話。'};
+ return {target:'role',label:'換個情境再說一次',reason:'不看提示，試著確認時間、地點或下一個動作。'};
+}
+function renderReview(){
+ const week=$('reviewWeek');week.replaceChildren();const today=localDay(), n=dayNumber(today);
+ let checked=0;
+ for(let delta=6;delta>=0;delta--){
+  const day=new Date((n-delta)*MS).toISOString().slice(0,10);
+  const done=dayHistory[day]||0;if(done===dailyKinds.length)checked++;
+  const li=document.createElement('li'),stamp=document.createElement('time'),state=document.createElement('span');
+  stamp.dateTime=day;stamp.textContent=delta===0?'今天':day.slice(5).replace('-','/');
+  state.textContent=done?`${done}／${dailyKinds.length} 段`:'無紀錄';
+  if(done===dailyKinds.length)li.classList.add('reviewComplete');
+  li.append(stamp,state);week.append(li);
+ }
+ txt('reviewWeekSummary',`最近 7 天有 ${checked} 天完成今日練習。`);
+ const listening=Object.values(infoRecords), chunkDueCount=chunks.filter(([id])=>chunkDue(id)).length;
+ txt('reviewListening',`純聽答對 ${listening.filter(Boolean).length}／${infoItems.length} 題；待重練 ${listening.filter(x=>!x).length} 題`);
+ txt('reviewDue',`到期片語 ${chunkDueCount} 組；到期單句或辨聽 ${due().length} 題`);
+ txt('reviewDialogue',`提示完成 ${Object.keys(finished).length}／${scenes.length} 段；開口挑戰 ${Object.keys(spokenScenes).length}／${variations.length} 段；臨場應變 ${Object.keys(adaptiveBook).length}／${branchOptions.length} 種回覆`);
+ displayedSuggestion=reviewSuggestion();txt('reviewReason',displayedSuggestion.reason);txt('reviewAction',displayedSuggestion.label);
+}
+$('reviewAction').addEventListener('click',()=>{
+ const {target}=displayedSuggestion||reviewSuggestion();
+ if(target==='dailyRole'){launchDaily('role');return;}
+ if(target==='info'){$('infoTopic').value='retry';leaveDaily('info');return;}
+ if(target==='chunks'){$('chunkTopic').value='due';leaveDaily('chunks');return;}
+ if(target==='single'){$('topic').value='due';leaveDaily('single');begin();return;}
+ leaveDaily('role');
+ if(target==='adaptive'){
+  const {sceneNo,branchNo}=branchOptions.find(r=>!adaptiveBook[r.branch]);setChallenge('adaptive',sceneNo,branchNo);
+ }else setChallenge(true);
+});
+$('dailyReview').addEventListener('toggle',()=>{if($('dailyReview').open)renderReview();});
 startRole(false);changeMode('role',false);
 </script>
 </body>
