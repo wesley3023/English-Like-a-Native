@@ -14,6 +14,7 @@
 .mode button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}#roleChoices{display:grid;gap:.55rem;margin-block:.9rem}#roleChoices button{text-align:start;font-weight:550}#roleChoices .correct{background:var(--soft);border-color:var(--accent);opacity:1}#roleChoices .incorrect{background:var(--warn-bg);color:var(--warn);border-color:var(--warn);opacity:1}#roleTranscript,#roleRecap,#roleFeedback:not(:empty){background:var(--soft);border-radius:.7rem;padding:.75rem;margin-block:.75rem}#roleRecap p:last-child{margin:0}#roleAudioMsg:empty,#roleFeedback:empty{margin:0}#roleOpen{margin-block-start:.7rem}
 .speakSwitch{margin-block:.75rem}.speakSwitch button[aria-pressed="true"]{background:var(--soft);border-color:var(--accent)}#speechHint:not(:empty),#speechReview{border:1px solid var(--line);border-radius:.7rem;padding:.75rem;margin-block:.7rem}#speechReview p:last-child{margin:0}.noteSmall{font-size:.9rem;color:var(--muted);margin-block:.6rem 0}
 .chunkCard{background:var(--soft);padding:.85rem;border-radius:.7rem;margin-block:.8rem}.chunkCard h3{margin-block:0 .4rem}#chunkAudioMsg:empty,#chunkStatus:empty{margin:0}
+.dailyList{padding-inline-start:1.5rem;display:grid;gap:.8rem}.dailyList li{border-block-end:1px solid var(--line);padding-block-end:.65rem}.dailyList li p{margin-block:.15rem .4rem}.dailyBar{display:flex;gap:.7rem;justify-content:space-between;align-items:center}.daily-run #singleSettings,.daily-run #chunkSettings,.daily-run #roleSettings,.daily-run #roleRetry{display:none!important}
 </style>
 </head>
 <body>
@@ -21,10 +22,18 @@
 <a href="./index.html">← 回原版沉浸練習</a>
 <p class="eyebrow">為中文母語成人設計</p>
 <h1>成人情境英語</h1>
-<p class="lede">不只說出第一句，也練習聽懂對方、確認重點，再把事情說完。想單練一句話或複習錯題，可以切換模式，也能用片語卡把常用說法練熟。</p>
-<nav class="actions mode" aria-label="練習模式"><button type="button" id="modeRole" aria-controls="rolePractice" aria-pressed="true">情境對話</button><button type="button" id="modeSingle" aria-controls="singleSettings singlePractice" aria-pressed="false">單句／錯題複習</button><button type="button" id="modeChunks" aria-controls="chunkPractice" aria-pressed="false">實用片語</button></nav>
+<p class="lede">不只說出第一句，也練習聽懂對方、確認重點，再把事情說完。想單練一句話或複習錯題，可以切換模式。不知道從哪裡開始，就選「今日練習」。</p>
+<nav class="actions mode" aria-label="練習模式"><button type="button" id="modeDaily" aria-controls="dailyHome" aria-pressed="false">今日練習</button><button type="button" id="modeRole" aria-controls="rolePractice" aria-pressed="true">情境對話</button><button type="button" id="modeSingle" aria-controls="singleSettings singlePractice" aria-pressed="false">單句／錯題複習</button><button type="button" id="modeChunks" aria-controls="chunkPractice" aria-pressed="false">實用片語</button></nav>
+<section id="dailyHome" class="panel" aria-labelledby="dailyTitle" hidden>
+ <div class="topline"><span id="dailyProgress" class="chip"></span><span id="dailyDate" class="quiet"></span></div>
+ <h2 id="dailyTitle" tabindex="-1">今天練什麼？</h2>
+ <p class="quiet">先回想片語、再複習一題，最後用一段對話把英文說出來。不用自己挑題。</p>
+ <ol id="dailyList" class="dailyList"></ol>
+ <p id="dailyResult" class="quiet"></p>
+</section>
+<section id="dailyBar" class="panel dailyBar" aria-label="今日練習進度" hidden><span id="dailyBarCopy" class="quiet" role="status"></span><button id="dailyBack" type="button">回今日練習</button></section>
 <section id="rolePractice" aria-label="情境對話">
- <div class="panel" aria-label="對話設定"><div class="counts"><span id="roleCount" class="chip"></span><span id="speechCount" class="chip" hidden></span></div><div class="actions speakSwitch" role="group" aria-label="對話難度"><button id="roleGuided" type="button" aria-pressed="true">提示練習</button><button id="roleChallenge" type="button" aria-pressed="false">開口挑戰</button></div><div class="bar"><label><span>選擇對話</span><select id="roleTopic"></select></label></div></div>
+ <div class="panel" id="roleSettings" aria-label="對話設定"><div class="counts"><span id="roleCount" class="chip"></span><span id="speechCount" class="chip" hidden></span></div><div class="actions speakSwitch" role="group" aria-label="對話難度"><button id="roleGuided" type="button" aria-pressed="true">提示練習</button><button id="roleChallenge" type="button" aria-pressed="false">開口挑戰</button></div><div class="bar"><label><span>選擇對話</span><select id="roleTopic"></select></label></div></div>
  <div class="panel" aria-labelledby="rolePrompt">
   <div class="topline"><span id="roleLabel" class="chip"></span><span id="rolePosition" class="quiet"></span></div>
   <p id="roleContext" class="quiet"></p>
@@ -61,7 +70,7 @@
 <p id="audioMsg" role="status" class="quiet note"></p>
 </section>
 <section id="chunkPractice" aria-label="實用片語" hidden>
- <div class="panel"><div class="counts"><span id="chunkCounts" class="chip"></span></div><div class="bar"><label><span>片語主題</span><select id="chunkTopic"><option value="all">全部片語</option><option value="work">職場溝通</option><option value="life">生活辦事</option><option value="travel">旅行與交通</option><option value="due">到期複習</option></select></label><button id="chunkRefresh" type="button">重選本組</button></div></div>
+ <div class="panel" id="chunkSettings"><div class="counts"><span id="chunkCounts" class="chip"></span></div><div class="bar"><label><span>片語主題</span><select id="chunkTopic"><option value="all">全部片語</option><option value="work">職場溝通</option><option value="life">生活辦事</option><option value="travel">旅行與交通</option><option value="due">到期複習</option></select></label><button id="chunkRefresh" type="button">重選本組</button></div></div>
  <div class="panel" aria-labelledby="chunkPrompt"><div class="topline"><span class="chip">先想再翻卡</span><span id="chunkPosition" class="quiet"></span></div><h2 id="chunkPrompt" tabindex="-1"></h2><p id="chunkCue" class="quiet"></p>
   <button id="chunkReveal" type="button" class="primary">我想好了，翻卡</button>
   <div id="chunkAnswer" hidden><div class="chunkCard"><h3 id="chunkPhrase" tabindex="-1" lang="en"></h3><p id="chunkExample" lang="en"></p><p id="chunkTip" class="quiet"></p><div class="actions"><button id="chunkSound" type="button">聽例句</button><button id="chunkSlow" type="button">慢速聽</button></div><p id="chunkAudioMsg" class="quiet" role="status"></p></div>
@@ -211,7 +220,7 @@ $('reveal').addEventListener('click',reveal);
 $('audio').addEventListener('click',()=>say(target,0.92,true));
 $('listen').addEventListener('click',()=>listen(0.92));
 $('slow').addEventListener('click',()=>listen(0.68));
-$('next').addEventListener('click',()=>{index++;render();});
+$('next').addEventListener('click',()=>{if(answered&&queue[index])recordDaily('single',queue[index][0]);index++;render();});
 window.addEventListener('pagehide',stopSpeech);
 begin(false);
 const scenes = [
@@ -331,20 +340,20 @@ function roleOptions(){
 function advanceRole(){
  if(!passed||roleDone)return;
  if(turnIndex+1===scene()[3].length){
-  roleDone=true;const book=challenge?spokenScenes:finished;book[scene()[0]]=true;
+  roleDone=true;recordDaily('role',scene()[0]);const book=challenge?spokenScenes:finished;book[scene()[0]]=true;
   try{localStorage.setItem(challenge?SPEAK_KEY:ROLE_KEY,JSON.stringify(book));}catch(e){storage=false;saveNote();}
  }else{turnIndex++;}
  renderRole();
 }
 function changeMode(mode,focus=true){
- const role=mode==='role', single=mode==='single', chunk=mode==='chunks';
- chunkPhase++;roleClearAudio();show('rolePractice',role);show('singleSettings',single);show('singlePractice',single);show('chunkPractice',chunk);
+ const role=mode==='role', single=mode==='single', chunk=mode==='chunks', today=mode==='daily';
+ chunkPhase++;roleClearAudio();show('rolePractice',role);show('singleSettings',single);show('singlePractice',single);show('chunkPractice',chunk);show('dailyHome',today);$('modeDaily').setAttribute('aria-pressed',String(today));if(today)renderDaily();
  $('modeRole').setAttribute('aria-pressed',String(role));$('modeSingle').setAttribute('aria-pressed',String(single));$('modeChunks').setAttribute('aria-pressed',String(chunk));
- if(focus){$(role?'roleTopic':single?'topic':'chunkTopic').focus();if(single)counts();if(chunk){if($('chunkTopic').value==='due')chunkStart(false);else chunkTotals();}}
+ if(focus){$(today?'dailyTitle':role?'roleTopic':single?'topic':'chunkTopic').focus();if(single)counts();if(chunk){if($('chunkTopic').value==='due')chunkStart(false);else chunkTotals();}}
 }
 for(const [i,row] of scenes.entries()) $('roleTopic').append(new Option(row[1],String(i)));
 $('roleTopic').addEventListener('change',()=>{sceneIndex=Number($('roleTopic').value);startRole();});
-$('modeRole').addEventListener('click',()=>changeMode('role'));$('modeSingle').addEventListener('click',()=>changeMode('single'));
+$('modeRole').addEventListener('click',()=>leaveDaily('role'));$('modeSingle').addEventListener('click',()=>leaveDaily('single'));
 $('roleOpen').addEventListener('click',roleOptions);
 $('roleAudio').addEventListener('click',()=>sayRole(turn()[1],0.92));
 $('roleSlow').addEventListener('click',()=>sayRole(turn()[1],0.68));
@@ -433,7 +442,7 @@ function chunkMark(remembered){
   chunkRecords[id]={stage,due:Date.now()+CHUNK_INTERVALS[stage]*MS};
   try{localStorage.setItem(CHUNK_KEY,JSON.stringify(chunkRecords));}catch(e){storage=false;saveNote();}
  }
- chunkIndex++;chunkRender();
+ recordDaily('chunks',id);chunkIndex++;chunkRender();
  txt('chunkStatus',remembered?'已保留複習安排。':'已排入複習，10 分鐘後到期。');
 }
 function chunkSay(rate){
@@ -448,8 +457,82 @@ $('chunkRefresh').addEventListener('click',()=>{txt('chunkStatus','');chunkStart
 $('chunkReveal').addEventListener('click',chunkReveal);
 $('chunkYes').addEventListener('click',()=>chunkMark(true));$('chunkNo').addEventListener('click',()=>chunkMark(false));
 $('chunkSound').addEventListener('click',()=>chunkSay(0.92));$('chunkSlow').addEventListener('click',()=>chunkSay(0.68));
-$('modeChunks').addEventListener('click',()=>changeMode('chunks'));
+$('modeChunks').addEventListener('click',()=>leaveDaily('chunks'));
 chunkStart(false);
+const DAILY_KEY='english-like-a-native:daily-v1';
+const dailyKinds=['chunks','single','role'];
+const dailyCopy={chunks:['暖身｜實用片語','先想怎麼說，再翻卡。優先帶入到期的片語。'],single:['複習｜單句或辨聽','優先練到期的題目。沒有到期題時，先補還沒練過的題。'],role:['應用｜情境對話','把對話說完。提示版做過了，就換同情境的開口挑戰。']};
+let dailyPlan=null, dailyActive=null;
+function localDay(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function dailyIds(rows,book,n){
+ const now=Date.now();
+ const priority=id=>book[id]?book[id].due<=now?0:2:1;
+ return [...rows].sort((a,b)=>(priority(a[0])-priority(b[0]))||((book[a[0]]?.due||0)-(book[b[0]]?.due||0))).slice(0,n).map(r=>r[0]);
+}
+function newDay(day){
+ let i=scenes.findIndex(([id])=>finished[id]&&!spokenScenes[id]);
+ if(i<0)i=scenes.findIndex(([id])=>!finished[id]);
+ if(i<0)i=new Date(`${day}T12:00:00Z`).getTime();
+ const sceneNo=i<scenes.length?i:Math.floor(i/MS)%scenes.length;
+ return {day, chunks:dailyIds(chunks,chunkRecords,2), single:dailyIds(lessons,records,1), scene:scenes[sceneNo][0], challenge: Boolean(finished[scenes[sceneNo][0]]), done:{chunks:[],single:[],role:[]}};
+}
+function validDay(p,day){
+ const ids=(items,n,rows)=>Array.isArray(items)&&items.length===n&&new Set(items).size===n&&items.every(id=>rows.some(row=>row[0]===id));
+ return p&&p.day===day&&ids(p.chunks,2,chunks)&&ids(p.single,1,lessons)&&scenes.some(s=>s[0]===p.scene)&&typeof p.challenge==='boolean'&&p.done&&dailyKinds.every(k=>{const list=p.done[k],allowed=k==='role'?[p.scene]:p[k];return Array.isArray(list)&&new Set(list).size===list.length&&list.every(id=>allowed.includes(id));});
+}
+function keepDay(){try{localStorage.setItem(DAILY_KEY,JSON.stringify(dailyPlan));}catch(e){storage=false;saveNote();}}
+function ensureDay(){
+ const day=localDay();if(dailyPlan?.day===day)return;
+ let saved;try{saved=JSON.parse(localStorage.getItem(DAILY_KEY)||'null');}catch(e){storage=false;saveNote();}
+ dailyPlan=validDay(saved,day)?saved:newDay(day);keepDay();
+}
+function goal(kind){return kind==='role'?1:dailyPlan[kind].length;}
+function dailyComplete(kind){return dailyPlan.done[kind].length===goal(kind);}
+function renderDaily(){
+ ensureDay();const completed=dailyKinds.filter(dailyComplete).length;
+ txt('dailyDate',dailyPlan.day);txt('dailyProgress',`完成 ${completed}／${dailyKinds.length} 段`);
+ const list=$('dailyList');list.replaceChildren();
+ for(const kind of dailyKinds){
+  const item=document.createElement('li'),head=document.createElement('strong'),details=document.createElement('p'),button=document.createElement('button');
+  head.textContent=dailyCopy[kind][0];details.className='quiet';
+  const count=`${dailyPlan.done[kind].length}／${goal(kind)}`;
+  details.textContent=kind==='role'?`${dailyCopy[kind][1]} 本次：${scenes.find(s=>s[0]===dailyPlan.scene)[1]}（${dailyPlan.challenge?'開口挑戰':'提示練習'}）。`:`${dailyCopy[kind][1]} 進度：${count}。`;
+  button.type='button';button.textContent=dailyComplete(kind)?'已完成':dailyPlan.done[kind].length?'繼續這段':'開始這段';button.disabled=dailyComplete(kind);button.setAttribute('aria-label',`${button.textContent}：${dailyCopy[kind][0]}`);button.dataset.dailyKind=kind;
+  button.addEventListener('click',()=>launchDaily(kind));item.append(head,details,button);list.append(item);
+ }
+ txt('dailyResult',completed===dailyKinds.length?'今天的練習已完成。想多練，可以切換到任何模式。':'可以依序做，也可以先從最想練的一段開始。');
+}
+function dailyBar(){
+ show('dailyBar',Boolean(dailyActive));document.documentElement.classList.toggle('daily-run',Boolean(dailyActive));
+ if(dailyActive){txt('dailyBarCopy',`${dailyCopy[dailyActive][0]}：${dailyPlan.done[dailyActive].length}／${goal(dailyActive)}`);txt('dailyBack',dailyComplete(dailyActive)?'完成，回今日練習':'回今日練習');}
+}
+function launchDaily(kind){
+ ensureDay();if(dailyComplete(kind))return;
+ dailyActive=kind;changeMode(kind,false);
+ if(kind==='chunks'){
+  chunkQueue=dailyPlan.chunks.filter(id=>!dailyPlan.done.chunks.includes(id)).map(id=>chunks.find(r=>r[0]===id));chunkIndex=0;txt('chunkStatus','');chunkRender();
+ }else if(kind==='single'){
+  queue=dailyPlan.single.filter(id=>!dailyPlan.done.single.includes(id)).map(id=>lessons.find(r=>r[0]===id));index=0;reviewed=0;render();
+ }else{
+  sceneIndex=scenes.findIndex(s=>s[0]===dailyPlan.scene);$('roleTopic').value=String(sceneIndex);setChallenge(dailyPlan.challenge);
+ }
+ dailyBar();
+}
+function recordDaily(kind,id){
+ if(dailyActive!==kind||dailyComplete(kind)||dailyPlan.done[kind].includes(id))return;
+ if(!(kind==='role'?[dailyPlan.scene]:dailyPlan[kind]).includes(id))return;
+ dailyPlan.done[kind].push(id);keepDay();dailyBar();
+}
+function leaveDaily(mode){
+ const old=dailyActive;dailyActive=null;dailyBar();
+ // Restore a normal queue if the learner leaves a daily round mid-practice.
+ if(old==='chunks')chunkStart(false);
+ if(old==='single')begin(false);
+ if(old==='role')startRole(false);
+ changeMode(mode);
+}
+$('dailyBack').addEventListener('click',()=>leaveDaily('daily'));
+$('modeDaily').addEventListener('click',()=>leaveDaily('daily'));
 startRole(false);changeMode('role',false);
 </script>
 </body>
